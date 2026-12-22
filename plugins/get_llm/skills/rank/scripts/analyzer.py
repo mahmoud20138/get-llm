@@ -188,11 +188,18 @@ def classify(title, details, count, has_tests, blocked):
     return family, risk, parts
 
 
-def analyze(path: Path, goals: list[str]) -> dict:
-    root = Path(path).absolute()
-    if not root.exists():
-        raise ValueError("Project path does not exist.")
-    files, skipped, revision = inventory(root)
+def analyze(path: Path | None, goals: list[str]) -> dict:
+    if path is None:
+        if not goals or not all(g.strip() for g in goals):
+            raise ValueError("Describe the task to rank.")
+        root = None
+        files, skipped = {}, {}
+        revision = hashlib.sha256("\0".join(goals).encode()).hexdigest()
+    else:
+        root = Path(path).absolute()
+        if not root.exists():
+            raise ValueError("Project path does not exist.")
+        files, skipped, revision = inventory(root)
     index, graph, reverse = defaultdict(set), {}, defaultdict(set)
     nodes, reqs, source = {}, [], []
     for name, (text, lang) in files.items():

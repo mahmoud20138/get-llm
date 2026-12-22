@@ -14,6 +14,16 @@ from test_ranking import ROW, C
 
 class CommandTests(unittest.TestCase):
     @patch.dict("os.environ", {"GET_LLM_FEEDS": FEED})
+    def test_plain_language_without_repository(self):
+        today = datetime.now(timezone.utc).date().isoformat()
+        data = dict(DATA)
+        data[FEED] = json.dumps([dict(x, run_date=today) for x in (C, ROW)])
+        with TemporaryDirectory() as folder, patch.object(sources, "_download", side_effect=data.__getitem__), redirect_stdout(io.StringIO()) as output:
+            get_llm.main(["ask", "Implement a Python order filter", "--cache", folder])
+        self.assertEqual(output.getvalue().splitlines(), [
+            "## Implement a Python order filter", "1. B-v1 — medium", "2. C-v1 — high"])
+
+    @patch.dict("os.environ", {"GET_LLM_FEEDS": FEED})
     def test_public_feed_to_report(self):
         today = datetime.now(timezone.utc).date().isoformat()
         data = dict(DATA)

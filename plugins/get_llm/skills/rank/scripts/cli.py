@@ -101,7 +101,14 @@ def display(report):
 
 
 def main(argv=None, default_cache=CACHE):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["ask"]:
+        if len(argv) < 2 or argv[1].startswith("-"):
+            print('Usage: get-llm ask "Describe the task" [--offline]')
+            return 0 if len(argv)>1 and argv[1] in ("-h","--help") else 2
+        argv = ["--goal", argv[1], *argv[2:]]
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.epilog = 'For a task without a project, use get-llm ask "Design a refund workflow".'
     parser.add_argument("project", type=Path, nargs="?", help="repository directory or UTF-8 proposal")
     parser.add_argument("-g", "--goal", action="append", default=[], help="task to analyze (repeatable)")
     parser.add_argument("--agent-tasks", action="store_true", help="read agent task JSON from standard input")
@@ -120,20 +127,21 @@ def main(argv=None, default_cache=CACHE):
     for flag in ("tools","allowed","deployments"):
         parser.add_argument("--"+flag, action="append", default=[], help="repeat per "+flag[:-1]+" constraint")
     args = parser.parse_args(argv)
-    if (args.agent_tasks or args.inspect) and not args.project:
-        parser.error("Agent analysis requires a project")
+    has_input = bool(args.project or args.goal or args.agent_tasks)
+    if args.inspect and not has_input:
+        parser.error("Specify a project or task")
     if args.agent_tasks and args.goal:
         parser.error("Use either --agent-tasks or --goal")
-    if not args.project and not (args.daily or args.refresh or args.offline):
+    if not has_input and not (args.daily or args.refresh or args.offline):
         parser.error("Specify a project or --refresh")
-    if args.daily and args.project:
+    if args.daily and has_input:
         parser.error("--daily is a standalone refresh worker")
     try:
         policy = Policy(**{k: v for k,v in vars(args).items() if k in Policy.__dataclass_fields__})
         if args.agent_tasks:
             project = agent_analysis(args.project, sys.stdin.buffer.read(256001).decode("utf-8-sig"))
         else:
-            project = analyze(args.project, args.goal) if args.project else None
+            project = analyze(args.project, args.goal) if has_input else None
         if args.inspect:
             summary = {k:project[k] for k in ("languages","entry_points","manifests","skipped",
                        "total_tokens","import_cycle_edges","unmapped","tasks")}

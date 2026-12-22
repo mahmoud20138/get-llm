@@ -16,28 +16,33 @@
   <a href="#public-evidence">Public evidence</a>
 </p>
 
-**Get LLM** reads a codebase or project proposal and ranks models for each task. A label change and a payment migration can call for different reasoning levels, even in the same repository. Each qualifying model appears once, at its best supported setting.
+**Ask your AI agent which model to use.** Get LLM ranks models and thinking levels for the task you describe. Your agent can also use the active repository or a proposal for more context. You can ask without writing code, preparing JSON or choosing a model in advance.
+
+> Which models should I use to design a refund workflow, implement it and test it? Use Get LLM and show the ranked models and thinking levels for each task.
 
 ## Quick start
 
-Install from GitHub with **Node.js 18+** and **Python 3.12+**. Run these commands in the project you want to analyze.
+Install once with **Node.js 18+** and **Python 3.12+**. For agents that discover skills in `~/.agents/skills`, run both commands and reopen your agent. For other hosts see [AI agent plugins](#ai-agent-plugins).
 
 ~~~sh
 npm install -g --install-links github:mahmoud20138/get-llm
-get-llm --version
+get-llm install-skill
 ~~~
 
-Open a terminal in your project folder before running the next commands. The dot means the current directory. In PowerShell, use `Set-Location` to leave `C:\Windows\System32` first.
+**In chat**, ask your agent to use Get LLM for the work you have in mind. The agent handles task breakdown and calls the ranking engine. It should return the complete ranked list for each task and leave your project unchanged.
+
+**In a terminal**, describe a task directly. This command uses the local ranking engine without reading the current directory or starting an AI session.
 
 ~~~sh
-get-llm . --goal "Add order search and pagination" --inspect
-get-llm . --goal "Add order search and pagination"
+get-llm ask "Design a reliable refund workflow"
 ~~~
+
+To include a codebase, run `get-llm . --goal "Add order search and pagination"` in the project folder. The dot means the current directory. Add `--inspect` for local analysis without benchmark requests.
 
 > [!TIP]
 > If npm reports `TAR_ENTRY_ERROR` or Node cannot find `bin/get-llm.cjs`, rerun the install command above with `--install-links`. On Windows, npm 11.21.3 can otherwise leave a broken link to a temporary Git checkout. You can also install the archive directly with `npm install -g https://codeload.github.com/mahmoud20138/get-llm/tar.gz/refs/heads/main`.
 
-The first scan shows the task analysis locally. The second checks public benchmark data and prints a ranking or the reason a ranking is unavailable. The CLI sends no project files to benchmark sources.
+The CLI sends no task descriptions or project files to public benchmark sources.
 
 | Codebase | Proposed project |
 | --- | --- |
@@ -71,14 +76,14 @@ Choose the interface your agent supports. Python 3.12+ runs the same analysis an
 
 ### Local MCP server
 
-Add this entry to a client that accepts `mcpServers` configuration. Replace the example with an absolute project directory or proposal path. Use the client's own configuration format if it differs.
+Add this entry to a client that accepts `mcpServers` configuration. By default the server only analyzes tasks supplied by the agent. Use the client's own configuration format if it differs.
 
 ~~~json
 {
   "mcpServers": {
     "get-llm": {
       "command": "get-llm",
-      "args": ["mcp", "--root", "/absolute/path/to/project"]
+      "args": ["mcp"]
     }
   }
 }
@@ -86,7 +91,7 @@ Add this entry to a client that accepts `mcpServers` configuration. Replace the 
 
 For Windows clients that cannot launch npm command shims, use `node` as the command and add the absolute path to `get-llm/bin/get-llm.cjs` under `npm root -g` as the first argument. Use forward slashes in Windows JSON paths. Add `--offline` to use cached public data only.
 
-The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools are `inspect_project` and `rank_models`. The first returns structured task analysis. The second accepts tasks and optional budget, latency and accuracy limits. The host selects one project at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
+The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools are `inspect_project` and `rank_models`. The first returns structured task analysis. The second accepts tasks and optional budget, latency and accuracy limits. To enable local project inspection, append `"--root", "/absolute/path/to/project"` to the arguments at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
 
 Agents with [Agent Skills](https://agentskills.io/specification) support need file and terminal access to use the bundled scripts. Reload your agent after installing. A chat-only client without tools cannot run this plugin.
 
@@ -223,7 +228,7 @@ codex plugin list --marketplace get-llm-local --json
 <details>
 <summary><strong>Build npm and curl installers</strong></summary>
 
-Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.1.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.2.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
 
 For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
 

@@ -21,6 +21,8 @@ def run(*args, **opts):
 
 def verify(command, temp):
     assert run(command, "--version").strip() == "get-llm " + VERSION
+    standalone = json.loads(run(command, "ask", "Design a refund workflow", "--inspect", cwd=temp))
+    assert standalone["total_tokens"] == 0 and standalone["tasks"][0]["risk"] == "high"
     spec = ROOT / "examples/shop.md"
     info = json.loads(run(command, spec, "--inspect", cwd=temp))
     assert len(info["tasks"]) == 3
@@ -50,6 +52,10 @@ def verify(command, temp):
     assert len(json.loads(answers[2]["content"][0]["text"])["tasks"])==3
     assert not answers[3]["isError"] and "Test order filter" in answers[3]["content"][0]["text"]
     assert answers[4]["isError"]
+    direct = run(command, "mcp", "--offline", input=wire, cwd=temp)
+    results = [json.loads(line)["result"] for line in direct.splitlines()]
+    assert results[2]["isError"] and not results[3]["isError"]
+    assert "Test order filter" in results[3]["content"][0]["text"]
     if shutil.which("codex"):
         home = temp / "codex"
         home.mkdir()
