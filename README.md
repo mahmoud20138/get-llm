@@ -5,15 +5,15 @@
 <p align="center">
   <a href="#quick-start"><img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-66eed8?style=flat-square&amp;labelColor=191933"></a>
   <a href="#ai-agent-plugins"><img alt="Agent plugins" src="https://img.shields.io/badge/Agent-plugins-b69aff?style=flat-square&amp;labelColor=191933"></a>
-  <a href="#public-evidence"><img alt="Public benchmarks from the last 30 days" src="https://img.shields.io/badge/Public%20benchmarks-30%20days-ffa870?style=flat-square&amp;labelColor=191933"></a>
+  <a href="#benchmark-coverage"><img alt="Public benchmarks from the last 30 days" src="https://img.shields.io/badge/Public%20benchmarks-30%20days-ffa870?style=flat-square&amp;labelColor=191933"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#ai-agent-plugins">AI agent plugins</a> ·
   <a href="#how-it-works">How it works</a> ·
-  <a href="#ranking-weights">Ranking weights</a> ·
-  <a href="#public-evidence">Public evidence</a>
+  <a href="#worked-example">Worked example</a> ·
+  <a href="#benchmark-coverage">Benchmarks</a>
 </p>
 
 **Ask your AI agent which model to use.** Get LLM ranks models and thinking levels for the task you describe. Your agent can also use the active repository or a proposal for more context. You can ask without writing code, preparing JSON or choosing a model in advance.
@@ -49,18 +49,18 @@ The CLI sends no task descriptions or project files to public benchmark sources.
 | Repeat `--goal` for separate outcomes. | Put each task in a Markdown bullet and indent its acceptance checks. |
 | `get-llm . --goal "Review permissions"` | `get-llm examples/shop.md` from the [cloned repository](examples/shop.md) |
 
-### Example output
+### What an agent returns
 
-For the fictional order-filter example in the [worked calculation](PLAN.md#6-output-and-worked-examples), two models qualify.
+With qualifying data, the agent shows **every eligible model once**, best fit first. This [worked example](#worked-example) uses fictional models from the test suite.
 
 ~~~text
-## Filter refunded orders
+## Filter orders
 1. B-v1 — medium
 2. C-v1 — high
 ~~~
 
 > [!IMPORTANT]
-> **Live coverage is limited.** The bundled benchmark sources currently lack the evidence needed to verify a model and reasoning level. Expect `Insufficient public evidence` until a [compatible public feed](#additional-public-data) supplies those details. Local analysis with `--inspect` works independently.
+> **Live coverage · 22 December 2026** — None of the 282 records in the [bundled benchmark snapshot](#benchmark-coverage) passed the date check. The CLI can analyze a task, but a verified ranking needs a [compatible public feed](#additional-public-data). The examples below distinguish measured coverage from simulated scores.
 
 ## AI agent plugins
 
@@ -114,12 +114,12 @@ Codex identifies relevant files, dependencies and risks. The Python engine valid
 ~~~mermaid
 flowchart TD
     A["Repository + goal"] --> C["Identify tasks and dependencies"]
-    B["Project proposal"] --> C
+    B["Chat task or proposal"] --> C
     C --> D["Estimate context, complexity and risk"]
     D --> E{"Which settings qualify?"}
     F["Public runs from the last 30 days"] --> E
     E -->|Eligible| G["Score quality, cost and speed"]
-    G --> H["Rank every model once per task"]
+    G --> H["Rank each qualifying model once"]
     E -->|None| I["Explain the evidence gap or constraint"]
     classDef input fill:#dbeafe,stroke:#5289d9,color:#142b51
     classDef analysis fill:#e9e1ff,stroke:#9770d5,color:#33225f
@@ -131,6 +131,13 @@ flowchart TD
     class H output
 ~~~
 
+### From a request to a shortlist
+
+1. **Describe the work.** The agent splits a request into outcomes. For each task, the [analyzer](plugins/get_llm/skills/rank/scripts/analyzer.py) scores scope, reasoning, ambiguity and verification from 0 to 2 each. Totals of 0–2 are simple, 3–5 moderate and 6–8 complex.
+2. **Check the evidence.** Evaluate each model revision and thinking level separately. A recent high-effort result cannot qualify a low-effort setting. Check the task family, language, tested context and applicable complexity. The verified context must cover both the input and the output reserve.
+3. **Enforce the limits.** Reject unreliable settings and any pair that cannot satisfy a required capability, deployment, spending cap or latency limit. Missing evidence for a hard limit disqualifies the pair.
+4. **Rank what remains.** The [ranking engine](plugins/get_llm/skills/rank/scripts/ranking.py) scores qualifying pairs and keeps each model's highest-scoring setting. Ties favor lower cost, then lower latency, lower effort and stable identifiers. There is no top-three cutoff or subscription filter.
+
 ## Ranking weights
 
 The engine checks reliability, context capacity and hard limits before scoring. The more demanding of **task complexity** and **risk** sets the weights. A high-risk change uses the complex profile even if it touches one line.
@@ -138,6 +145,31 @@ The engine checks reliability, context capacity and hard limits before scoring. 
 <img src="docs/weights.svg" width="100%" alt="Quality, cost efficiency and speed weights. Simple 45%, 30%, 25%. Moderate 60%, 25%, 15%. Complex 85%, 10%, 5%.">
 
 Quality uses the lower bound of a 95% Wilson confidence interval over at least 30 comparable cases. The provisional floors are **85%** for low risk, **90%** for medium risk and **95%** for high risk. Extra context capacity earns no bonus. Unknown cost or speed earns no efficiency credit.
+
+## Worked example
+
+> Use Get LLM to choose a model for a Python order filter. Keep each task at or below $0.08 and the 95th-percentile response time within 10 seconds.
+
+The [ranking test](test_ranking.py) supplies **fictional** benchmark records for a medium-risk task with complexity 3. It needs 12,000 input tokens plus 4,000 reserved tokens. All three settings have 32,000 verified tokens. The reliability floor is 90%.
+
+| Model | Thinking | Passed | Reliability lower bound | Expected cost | p95 time | Decision |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| B-v1 | Low | 91/100 | 83.77% | $0.04 | 6 s | Excluded |
+| B-v1 | Medium | 97/100 | 91.55% | $0.04 | 6 s | **1 · 0.734** |
+| C-v1 | High | 99/100 | 94.55% | $0.07 | 9 s | **2 · 0.614** |
+
+**Why B-v1 wins.** Low effort misses the reliability floor despite passing 91 cases. Medium effort clears the floor. C-v1 passes two more cases, but costs three cents more and takes three seconds longer. With the moderate profile, those differences outweigh its quality advantage.
+
+~~~text
+Fit = 0.60 × quality + 0.25 × cost efficiency + 0.15 × speed
+
+B-v1   0.60 × 0.91548 + 0.25 × 0.500 + 0.15 × 0.40 = 0.734
+C-v1   0.60 × 0.94551 + 0.25 × 0.125 + 0.15 × 0.10 = 0.614
+~~~
+
+Cost efficiency is 1 minus expected cost divided by the budget. Speed is 1 minus p95 time divided by the latency target. Both bottom out at zero. The fit score compares options for this task. It does not predict the probability of completing the project.
+
+**Change the risk to high** and the floor rises to 95%. Even C-v1 falls short, so neither model qualifies. To reproduce the original ordering and scores from the repository root, run `python -m unittest test_ranking.RankingTests.test_example -v`.
 
 <details>
 <summary><strong>Constraints, audit reports and analysis limits</strong></summary>
@@ -158,15 +190,34 @@ For proposals, use `depends on T1` to reference the first input task. For reposi
 
 </details>
 
-## Public evidence
+## Benchmark coverage
 
-| Source | What it supplies |
-| --- | --- |
-| [models.dev](https://models.dev/api.json) | Provider and model inventory |
-| [Aider Polyglot](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/polyglot_leaderboard.yml) | First-attempt editing outcomes |
-| [SWE-bench](https://github.com/SWE-bench/swe-bench.github.io/blob/master/data/leaderboards.json) | Repository issue resolution records |
+**Snapshot · 2026-12-22 at 01:00 UTC** · 282 benchmark records checked · **0 passed the date check**. The inventory and benchmark counts measure different things. One model may appear across several providers, settings or test suites.
 
-The first run each UTC day refreshes public sources. Records expire 30 days after the benchmark **run date**, even during outages. In the 2026-12-22 snapshot, all 69 Aider records had expired and 213 SWE-bench entries lacked verified run dates. Neither source established tested context length for those records.
+| Source | Imported | What the engine could verify |
+| --- | ---: | --- |
+| [models.dev](https://models.dev/api.json) | 10,716 provider/model IDs | Inventory only. Listing a model supplies no performance evidence. |
+| [Aider Polyglot](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/polyglot_leaderboard.yml) | 69 runs | First-attempt editing outcomes. The latest run was 2025-10-03, outside the 30-day window. |
+| [SWE-bench](https://github.com/SWE-bench/swe-bench.github.io/blob/master/data/leaderboards.json) | 213 entries | Issue resolution results. Submission dates alone cannot establish when the benchmark ran. |
+
+The SWE-bench entries include 120 Verified, 52 Lite, 15 Multimodal, 13 Multilingual and 13 Test results. Neither bundled benchmark established the tested context length for these records. This measures **evidence coverage**. It says nothing about how well a specific model would perform.
+
+### Reproduce the live check
+
+~~~sh
+get-llm --refresh
+get-llm ask "Add order search and pagination" --inspect
+get-llm ask "Add order search and pagination" --offline
+~~~
+
+In this snapshot, local analysis classified the request as **implementation**, complexity **3/8**, medium risk. It estimated 523 input tokens and reserved 2,048 more. The final command used the freshly cached public data and returned the following result.
+
+~~~text
+## Add order search and pagination
+Insufficient public evidence
+~~~
+
+Public sources refresh on first use each UTC day. The engine measures age from the **run date**. Downloading a result again never resets its age. A failed refresh retains the last snapshot, and records older than 30 days still expire.
 
 | Command | Behavior |
 | --- | --- |
