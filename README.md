@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="docs/get-llm.svg" width="100%" alt="Get LLM — Choose a model and reasoning level for each project task. CLI and Codex plugin.">
+  <img src="docs/get-llm.svg" width="100%" alt="Get LLM — Choose a model and reasoning level for each project task. CLI, MCP and Agent Skills.">
 </p>
 
 <p align="center">
   <a href="#quick-start"><img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-66eed8?style=flat-square&amp;labelColor=191933"></a>
-  <a href="#codex-plugin"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-b69aff?style=flat-square&amp;labelColor=191933"></a>
+  <a href="#ai-agent-plugins"><img alt="Agent plugins" src="https://img.shields.io/badge/Agent-plugins-b69aff?style=flat-square&amp;labelColor=191933"></a>
   <a href="#public-evidence"><img alt="Public benchmarks from the last 30 days" src="https://img.shields.io/badge/Public%20benchmarks-30%20days-ffa870?style=flat-square&amp;labelColor=191933"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#codex-plugin">Codex plugin</a> ·
+  <a href="#ai-agent-plugins">AI agent plugins</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#ranking-weights">Ranking weights</a> ·
   <a href="#public-evidence">Public evidence</a>
@@ -23,10 +23,19 @@
 Install from GitHub with **Node.js 18+** and **Python 3.12+**. Run these commands in the project you want to analyze.
 
 ~~~sh
-npm install -g github:mahmoud20138/get-llm
+npm install -g --install-links github:mahmoud20138/get-llm
+get-llm --version
+~~~
+
+Open a terminal in your project folder before running the next commands. The dot means the current directory. In PowerShell, use `Set-Location` to leave `C:\Windows\System32` first.
+
+~~~sh
 get-llm . --goal "Add order search and pagination" --inspect
 get-llm . --goal "Add order search and pagination"
 ~~~
+
+> [!TIP]
+> If npm reports `TAR_ENTRY_ERROR` or Node cannot find `bin/get-llm.cjs`, rerun the install command above with `--install-links`. On Windows, npm 11.21.3 can otherwise leave a broken link to a temporary Git checkout. You can also install the archive directly with `npm install -g https://codeload.github.com/mahmoud20138/get-llm/tar.gz/refs/heads/main`.
 
 The first scan shows the task analysis locally. The second checks public benchmark data and prints a ranking or the reason a ranking is unavailable. The CLI sends no project files to benchmark sources.
 
@@ -48,7 +57,40 @@ For the fictional order-filter example in the [worked calculation](PLAN.md#6-out
 > [!IMPORTANT]
 > **Live coverage is limited.** The bundled benchmark sources currently lack the evidence needed to verify a model and reasoning level. Expect `Insufficient public evidence` until a [compatible public feed](#additional-public-data) supplies those details. Local analysis with `--inspect` works independently.
 
-## Codex plugin
+## AI agent plugins
+
+Choose the interface your agent supports. Python 3.12+ runs the same analysis and ranking engine in each case.
+
+| Agent supports | Setup |
+| --- | --- |
+| Local MCP tools | Configure the stdio server below. |
+| Agent Skills | Run `get-llm install-skill` to copy a self-contained skill to `~/.agents/skills/get-llm`. |
+| Another skills directory | Run `get-llm install-skill --dir "$HOME/.claude/skills"` or substitute the host's skills folder. |
+| Codex plugins | Run `get-llm install-plugin`. Existing enabled installations are preserved. |
+| Shell commands | Ask the agent to run `get-llm . --goal "Review order search"` in the project folder. |
+
+### Local MCP server
+
+Add this entry to a client that accepts `mcpServers` configuration. Replace the example with an absolute project directory or proposal path. Use the client's own configuration format if it differs.
+
+~~~json
+{
+  "mcpServers": {
+    "get-llm": {
+      "command": "get-llm",
+      "args": ["mcp", "--root", "/absolute/path/to/project"]
+    }
+  }
+}
+~~~
+
+For Windows clients that cannot launch npm command shims, use `node` as the command and add the absolute path to `get-llm/bin/get-llm.cjs` under `npm root -g` as the first argument. Use forward slashes in Windows JSON paths. Add `--offline` to use cached public data only.
+
+The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools are `inspect_project` and `rank_models`. The first returns structured task analysis. The second accepts tasks and optional budget, latency and accuracy limits. The host selects one project at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
+
+Agents with [Agent Skills](https://agentskills.io/specification) support need file and terminal access to use the bundled scripts. Reload your agent after installing. A chat-only client without tools cannot run this plugin.
+
+### Codex plugin
 
 With Codex CLI available, enable the [Get LLM skill](plugins/get_llm/skills/rank/SKILL.md) once.
 
@@ -181,7 +223,7 @@ codex plugin list --marketplace get-llm-local --json
 <details>
 <summary><strong>Build npm and curl installers</strong></summary>
 
-Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.0.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.1.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
 
 For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
 

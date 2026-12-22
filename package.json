@@ -1,7 +1,7 @@
 {
   "name": "get-llm",
-  "version": "1.0.0",
-  "description": "Rank LLMs and reasoning levels per project task with a local CLI and Codex skill.",
+  "version": "1.1.0",
+  "description": "Rank LLMs for project tasks with a local CLI, MCP server and portable agent skill.",
   "license": "UNLICENSED",
   "bin": {
     "get-llm": "bin/get-llm.cjs"
@@ -12,6 +12,7 @@
   "files": [
     "bin/get-llm.cjs",
     "bin/entry.py",
+    "bin/agent_server.py",
     ".agents/plugins/marketplace.json",
     "plugins/get_llm/.codex-plugin/plugin.json",
     "plugins/get_llm/skills/rank/SKILL.md",

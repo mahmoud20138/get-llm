@@ -26,11 +26,36 @@ def verify(command, temp):
     assert len(info["tasks"]) == 3
     output = run(command, spec, "--offline", "--cache", temp / "empty", cwd=temp)
     assert output.count("Insufficient public evidence") == 3
+    skills = temp / "agent skills"
+    for _ in range(2):
+        run(command, "install-skill", "--dir", skills)
+    skill = skills / "get-llm"
+    assert "name: get-llm" in (skill / "SKILL.md").read_text(encoding="utf8")
+    assert json.loads(run(sys.executable, "-I", skill/"scripts/cli.py", spec, "--inspect"))["tasks"]
+    messages = [
+        {"id":1, "method":"initialize", "params":{"protocolVersion":"2025-11-25","capabilities":{},
+                                                  "clientInfo":{"name":"test","version":"1"}}},
+        {"method":"notifications/initialized"},
+        {"id":2, "method":"tools/list"},
+        {"id":3, "method":"tools/call","params":{"name":"inspect_project"}},
+        {"id":4, "method":"tools/call","params":{"name":"rank_models","arguments":{
+            "tasks":[{"title":"Test order filter","family":"testing"}]}}},
+        {"id":5, "method":"tools/call","params":{"name":"inspect_project","arguments":{"root":".."}}},
+    ]
+    wire = "".join(json.dumps(dict(m,jsonrpc="2.0"))+"\n" for m in messages)
+    output = run(command,"mcp","--root",spec,"--offline",input=wire,cwd=temp)
+    answers = [json.loads(line)["result"] for line in output.splitlines()]
+    assert len(answers)==5 and answers[0]["serverInfo"]["version"]==VERSION
+    assert len(answers[1]["tools"])==2
+    assert len(json.loads(answers[2]["content"][0]["text"])["tasks"])==3
+    assert not answers[3]["isError"] and "Test order filter" in answers[3]["content"][0]["text"]
+    assert answers[4]["isError"]
     if shutil.which("codex"):
         home = temp / "codex"
         home.mkdir()
         env = dict(os.environ, CODEX_HOME=str(home))
         run(command, "install-plugin", env=env, cwd=temp)
+        assert "already installed and enabled" in run(command, "install-plugin", env=env, cwd=temp)
         summary = json.loads(run(shutil.which("codex"), "plugin", "list", "--marketplace",
                                  "get-llm-local", "--json", env=env, cwd=temp))
         assert summary["installed"][0]["enabled"]

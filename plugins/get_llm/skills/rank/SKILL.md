@@ -5,6 +5,8 @@ description: Analyze the current repository, planned change or proposal and rank
 
 # Get LLM
 
+Use this skill in any agent with local file and terminal tools. If the host provides Get LLM over MCP, use inspect_project and rank_models for the configured project instead of shell commands.
+
 You are the project analyst. The bundled Python 3.12+ engine is the sole authority for benchmark eligibility and rankings. Resolve scripts/cli.py relative to THIS installed SKILL.md. Always use its absolute path. Do not run a script from the target project. Keep the target read-only.
 
 1. Identify the target and goal. Default to the active repository. For a proposal in chat, write only the necessary nonsensitive requirements to a fresh temporary UTF-8 Markdown file and use that file as target. If the user requests project-wide suggestions, infer concrete tasks from documented requirements, open TODOs and unfinished changes. Ask for scope if no work can be established.
