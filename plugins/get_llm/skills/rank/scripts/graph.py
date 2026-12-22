@@ -17,7 +17,8 @@ def view(report, project, label=None):
         item = {field: task.get(field) for field in
                 ("id", "title", "family", "risk", "complexity", "depends_on", "reason",
                  "acceptance", "blocked", "input_tokens", "reserve")}
-        item["models"] = [dict(name=m["model"], effort=m["effort"]) for m in task["ranking"]]
+        item["models"] = [dict(name=m["model"], effort=m["effort"],tier=m.get("tier","Mid-tier")) for m in task["ranking"]]
+        item["tiers"] = task.get("tiers",{})
         tasks.append(item)
     name = "Task workspace"
     if project:
@@ -88,7 +89,7 @@ def serve(port, open_browser, snapshot):
         raise ValueError("Port must be 0 to 65535")
     with create_server(port, snapshot) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"Get LLM graph at {url}  (Ctrl+C to stop)", flush=True)
+        print(f"Fit graph at {url}  (Ctrl+C to stop)", flush=True)
         if open_browser:
             webbrowser.open(url)
         try:

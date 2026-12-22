@@ -16,7 +16,7 @@ class GraphTests(TestCase):
         report = dict(revision="rev",as_of="2026-12-22",tasks=[task],catalog="private")
         result = graph.view(report, Path("examples/shop.md"))
         self.assertEqual(result["name"],"shop")
-        self.assertEqual(result["tasks"][0]["models"][0],dict(name="Alpha",effort="medium"))
+        self.assertEqual(result["tasks"][0]["models"][0],dict(name="Alpha",effort="medium",tier="Mid-tier"))
         self.assertNotIn("private",json.dumps(result))
         task.update(ranking=[],reason="Insufficient public evidence")
         result = graph.view(report,None)

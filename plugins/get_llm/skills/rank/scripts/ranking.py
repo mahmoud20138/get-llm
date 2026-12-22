@@ -4,6 +4,10 @@ from dataclasses import asdict, dataclass
 from datetime import date
 import math
 from urllib.parse import urlsplit
+if __package__:
+    from .tiers import organize
+else:
+    from tiers import organize
 
 PROFILES = ("simple", "moderate", "complex")
 WEIGHTS = ((.45, .30, .25), (.60, .25, .15), (.85, .10, .05))
@@ -91,10 +95,14 @@ def assess(row, task, policy, profile, floor):
     cost, speed = row.get("cost_usd"), row.get("p95_seconds")
     bound, timeout = row.get("bounded_usd"), row.get("bounded_seconds")
     rates = row.get("input_per_million"), row.get("output_per_million")
+    generated = row.get("expected_output_tokens")
+    if generated is not None and (not number(generated) or generated > task["reserve"]):
+        return None, "Output estimate exceeds task reserve or is invalid"
     if any(v is not None and not number(v) for v in (cost, speed, bound, timeout, *rates)):
         return None, "Invalid price or timing"
     if cost is None and all(map(number, rates)):
-        cost = (task["input_tokens"] * rates[0] + task["reserve"] * rates[1])/1e6
+        output = task["reserve"] if generated is None else generated
+        cost = (task["input_tokens"] * rates[0] + output * rates[1])/1e6
         cost += sum(row.get(k) or 0 for k in ("tool_usd", "retry_usd", "verification_usd")
                     if number(row.get(k)))
     if bound is not None and cost is not None and bound < cost:
@@ -118,7 +126,8 @@ def assess(row, task, policy, profile, floor):
 def order(pair):
     effort = pair["effort"].lower()
     return (-pair["score"], *(math.inf if pair[k] is None else pair[k] for k in ("cost_usd","p95_seconds")),
-            -pair["quality"], EFFORT.index(effort) if effort in EFFORT else len(EFFORT),
+            -pair["quality"], pair["evidence"].get("expected_output_tokens") if pair["evidence"].get("expected_output_tokens") is not None else math.inf,
+            EFFORT.index(effort) if effort in EFFORT else len(EFFORT),
             pair["model"], effort, pair["evidence"]["source"])
 
 
@@ -213,6 +222,7 @@ def recommend(project, catalog, policy, today):
     constrain(tasks, policy)
     for task in tasks:
         rows = task["ranking"]
+        organize(task,catalog,policy,today)
         known = [p for p in rows if p["cost_usd"] is not None]
         task["baselines"] = {
             "lowest_cost": min(known, key=lambda p:p["cost_usd"])["model"] if known else None,
@@ -226,5 +236,6 @@ def recommend(project, catalog, policy, today):
     totals = {}
     for key in ("cost_usd", "bounded_usd", "p95_seconds", "bounded_seconds"):
         totals[key] = sum(p[key] for p in first) if first and all(p[key] is not None for p in first) else None
-    return dict(project, schema=1, policy_version="1.0", policy=asdict(policy), as_of=today.isoformat(),
-                catalog=catalog, tasks=tasks, covered=len(first), serial_totals_for_covered=totals)
+    return dict(project, schema=2, policy_version="2.0", policy=asdict(policy), as_of=today.isoformat(),
+                catalog={k:v for k,v in catalog.items() if k!="inventory"}, tasks=tasks,
+                covered=len(first), serial_totals_for_covered=totals)

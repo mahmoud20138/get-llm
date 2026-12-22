@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
-  <title id="title">Get LLM</title>
+  <title id="title">Fit</title>
   <desc id="desc">A project branches into three paths that lead to ranked models and reasoning levels.</desc>
   <defs>
     <linearGradient id="night" x2="1" y2=".35">
@@ -17,7 +17,7 @@
     <text x="110" y="72">CLI  /  MCP  /  AGENT SKILLS</text>
   </g>
   <g font-family="Arial,Helvetica,sans-serif">
-    <text x="55" y="193" font-size="119" font-weight="bold" letter-spacing="-6" fill="#fafaff">Get <tspan fill="url(#type)">LLM</tspan></text>
+    <text x="55" y="193" font-size="119" font-weight="bold" letter-spacing="-6" fill="#fafaff"><tspan fill="url(#type)">Fit</tspan></text>
     <text x="63" y="248" font-size="27" fill="#d4dcf8">Choose a model and reasoning level</text>
     <text x="63" y="283" font-size="27" fill="#d4dcf8">for each project task.</text>
   </g>

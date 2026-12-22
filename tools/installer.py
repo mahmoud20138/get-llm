@@ -20,7 +20,10 @@ def install(payload):
     root = prefix / "lib" / "get-llm" / version
     windows = os.name == "nt"
     command = prefix / "bin" / ("get-llm.cmd" if windows else "get-llm")
+    alias = command.with_name("fit.cmd" if windows else "fit")
     marker = "get-llm standalone launcher"
+    if alias.is_symlink() or (alias.exists() and marker.encode() not in alias.read_bytes()[:128]):
+        raise SystemExit(f"Refusing to replace an unrelated command: {alias}")
     if command.is_symlink() or (command.exists() and marker.encode() not in command.read_bytes()[:128]):
         raise SystemExit(f"Refusing to replace an unrelated command: {command}")
     for name, text in files.items():
@@ -43,6 +46,8 @@ def install(payload):
     command.parent.mkdir(parents=True, exist_ok=True)
     command.write_bytes(script.encode())
     command.chmod(0o755)
+    alias.write_bytes(script.encode())
+    alias.chmod(0o755)
     print(f"Installed Get LLM {version} at {command}")
     if str(command.parent) not in os.environ.get("PATH", "").split(os.pathsep):
         print(f"Add {command.parent} to PATH or use the full command path.")

@@ -116,7 +116,11 @@ def _parse(url, text, releases=None):
                         except (KeyError, ValueError, TypeError):
                             continue
                         releases.append(dict(provider=provider, model=model,
-                                             name=item.get("name") or model, release_date=released.isoformat()))
+                                             name=item.get("name") or model, release_date=released.isoformat(),
+                                             limits=item.get("limit") or {}, rates=item.get("cost") or {},
+                                             weights=item.get("open_weights") is True, tools=item.get("tool_call") is True,
+                                             reasoning=item.get("reasoning") is True,
+                                             controls=item.get("reasoning_options") or []))
             return sorted(names), []
         if url == SWE:
             records = list(_swe(data))
@@ -147,7 +151,7 @@ def _snapshot(cache, url, offline, force, now):
                 status["last_success"] = saved["at"]
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         pass
-    fresh = (status["last_success"] or "")[:10] == now[:10] and (url != MODELS or "releases" in snapshot)
+    fresh = (status["last_success"] or "")[:10] == now[:10] and (url != MODELS or snapshot.get("metadata_version")==2)
     if offline or (fresh and not force):
         status["state"] = "cached" if status["last_success"] else "missing"
     else:
@@ -157,6 +161,7 @@ def _snapshot(cache, url, offline, force, now):
             current = dict(version=1, url=url, at=now, models=models, records=rows)
             if url == MODELS:
                 current["releases"] = releases
+                current["metadata_version"] = 2
             payload = json.dumps(current, allow_nan=False)
             snapshot = current
             status.update(last_success=now, state="updated")
@@ -181,7 +186,7 @@ def recent_models(cache, providers=(), days=30, offline=False, force=False):
     status, snapshot = _snapshot(Path(cache), MODELS, offline, force, now.isoformat())
     if "releases" not in snapshot:
         raise ValueError("Release data unavailable. Retry online with --refresh.")
-    rows = [r for r in snapshot["releases"]
+    rows = [{k:r[k] for k in ("provider","model","name","release_date")} for r in snapshot["releases"]
             if (not providers or r["provider"] in providers)
             and 0 <= (now.date() - date.fromisoformat(r["release_date"])).days < days]
     rows.sort(key=lambda r: (-date.fromisoformat(r["release_date"]).toordinal(), r["provider"], r["model"]))
@@ -211,6 +216,8 @@ def refresh(cache: Path, offline=False, force=False):
         futures = [pool.submit(_snapshot, Path(cache), url, offline, force, now) for url in urls]
         for future in futures:
             status, snapshot = future.result()
+            if status.get("source") == MODELS:
+                result["inventory"] = snapshot.get("releases", [])
             result["status"].append(status)
             names.update(snapshot["models"])
             for row in snapshot["records"]:

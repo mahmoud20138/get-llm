@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/get-llm.svg" width="100%" alt="Get LLM — Choose a model and reasoning level for each project task. CLI, MCP and Agent Skills.">
+  <img src="docs/get-llm.svg" width="100%" alt="Fit — Choose a model and reasoning level for each project task. CLI, MCP and Agent Skills.">
 </p>
 
 <p align="center">
@@ -20,62 +20,61 @@
   <a href="#opencode-live-test">OpenCode test</a>
 </p>
 
-**Ask your AI agent which model to use.** Get LLM ranks models and thinking levels for the task you describe. Your agent can also use the active repository or a proposal for more context. You can ask without writing code, preparing JSON or choosing a model in advance.
+# Fit
 
-> Which models should I use to design a refund workflow, implement it and test it? Use Get LLM and show the ranked models and thinking levels for each task.
+**Ask “Fit, which models should I use to add order search?”** Fit analyzes your task in the active project, compares reasoning levels and groups options into three tiers. The best verified fit can come from any tier.
 
 ## Quick start
 
-Install once with **Node.js 18+** and **Python 3.12+**. For agents that discover skills in `~/.agents/skills`, run both commands and reopen your agent. For other hosts see [AI agent plugins](#ai-agent-plugins).
+Install with Node.js 18+ and Python 3.12+. The original `get-llm` command and GitHub repository remain available.
 
 ~~~sh
 npm install -g --install-links github:mahmoud20138/get-llm
-get-llm install-skill
+fit install-skill
 ~~~
 
-**In chat**, ask your agent to use Get LLM for the work you have in mind. The agent handles task breakdown and calls the ranking engine. It should return the complete ranked list for each task and leave your project unchanged.
-
-**In a terminal**, describe a task directly. This command uses the local ranking engine without reading the current directory or starting an AI session.
+Restart your agent and ask for **Fit**. In a terminal, run one command from anywhere inside your repository.
 
 ~~~sh
-get-llm ask "Design a reliable refund workflow"
+fit "Add order search and pagination"
 ~~~
 
-To include a codebase, run `get-llm . --goal "Add order search and pagination"` in the project folder. The dot means the current directory. Add `--inspect` for local analysis without benchmark requests.
+Fit looks upward for the Git root or a project manifest. It indexes supported files locally, traces imports and checks related requirements and tests. It estimates the relevant context without sending the entire repository to a model. Run `fit "Add search" --project ./shop` to choose the root explicitly, or `fit ask "Design an order filter"` to skip the project scan. A folder without a detected project falls back to task-only analysis.
 
-> [!TIP]
-> If npm reports `TAR_ENTRY_ERROR` or Node cannot find `bin/get-llm.cjs`, rerun the install command above with `--install-links`. On Windows, npm 11.21.3 can otherwise leave a broken link to a temporary Git checkout. You can also install the archive directly with `npm install -g https://codeload.github.com/mahmoud20138/get-llm/tar.gz/refs/heads/main`.
+### How to read the results
 
-The CLI sends no task descriptions or project files to public benchmark sources.
-
-| Codebase | Proposed project |
+| Tier | Meaning |
 | --- | --- |
-| Repeat `--goal` for separate outcomes. | Put each task in a Markdown bullet and indent its acceptance checks. |
-| `get-llm . --goal "Review permissions"` | `get-llm examples/shop.md` from the [cloned repository](examples/shop.md) |
+| **Top-tier** | Premium hosted models. Extra cost must earn a better task score. |
+| **Mid-tier** | Lower-cost hosted options, including economical models for routine tasks. |
+| **Local** | Local deployments or separately labeled open-weight candidates. Verify memory, runtime and context on your device. |
 
-### What an agent returns
+Every qualified model appears once. **★ Best fit** marks the global winner. Fit uses the expected generated token count when published, otherwise the output reserve, to estimate cost from token prices. Ties favor lower cost, faster responses, fewer expected tokens and lower reasoning effort. Subscription quotas and actual hardware use are not measured.
 
-With qualifying data, the agent shows **every eligible model once**, best fit first. This [worked example](#worked-example) uses fictional models from the test suite.
+For verified runs, local deployment takes precedence, followed by the feed's `tier`. Otherwise an output rate of at least $15 per million tokens maps to Top-tier. Other hosted results, including unknown prices, use Mid-tier. These are presentation categories, not quality grades.
 
-~~~text
-## Filter orders
-1. B-v1 — medium
-2. C-v1 — high
-~~~
+**When evidence is sparse**, Fit lists up to three total options per underfilled tier by adding clearly marked **unverified catalog alternatives**. Use `--verified-only` to hide them. The strict 30-day public benchmark rule still applies to recommendations. Catalog options never count as verified matches or become the graph's selected model.
 
-> [!IMPORTANT]
-> **Live coverage · 22 December 2026** — None of the 282 records in the [bundled benchmark snapshot](#benchmark-coverage) passed the date check. The CLI can analyze a task, but a verified ranking needs a [compatible public feed](#additional-public-data). The examples below distinguish measured coverage from simulated scores.
+Example of the **unverified** fallback for order search, condensed from a live catalog lookup. Available IDs change with the catalog.
+
+| Top-tier | Mid-tier | Local open weights |
+| --- | --- | --- |
+| Gemini 4 Neon · medium | Claude Haiku 5.5 · medium | GPT-OSS 20B · medium |
+| Claude Opus 5.6 · medium | GPT-6 Luna · medium | Gemma 4 26B · on |
+| GPT-6.3 Astra · medium | MiniMax M4 · medium | Qwen3 14B · on |
+
+The [discovery rules](plugins/get_llm/skills/rank/scripts/tiers.py) use selected model families, catalog context limits, supported controls and estimated cost. Local suggestions use approximate parameter-size targets of 9B, 20B and 27B by task profile. This is an inventory aid, not a performance test. Hard cost, timing, accuracy, tool or deployment requirements suppress the fallback. A blocked requirement must be resolved first.
 
 ## 3D task graph
 
 Run one of these commands in your terminal. The first opens a fictional example so you can explore the graph without a benchmark feed. The second uses your project and the same qualification checks as the CLI.
 
 ~~~sh
-get-llm serve --demo --open
+fit serve --demo --open
 ~~~
 
 ~~~sh
-get-llm serve . --name "Storefront" -g "Add order search" -g "Test pagination" --open
+fit serve . --name "Storefront" -g "Add order search" -g "Test pagination" --open
 ~~~
 
 ![Get LLM graph showing the fictional Northwind Shop project, four tasks, model choices and a progress panel](docs/task-graph.png)
@@ -90,16 +89,17 @@ The server listens only on `http://127.0.0.1:8765/` by default. Press **Reload**
 
 ## Command reference
 
-The examples use the installed `get-llm` executable. From a source checkout, `python get_llm.py` also supports analysis, model listings, cache management and the graph. Use the installed executable for MCP and installer commands.
+The `fit` and `get-llm` commands are interchangeable. From a source checkout, `python get_llm.py` also supports analysis, model listings, cache management and the graph. Use the installed executable for MCP and installer commands.
 
 | Command | Purpose |
 | --- | --- |
+| `fit "TASK"` | Discover project context automatically. Use `--project PATH` to override discovery and `--verified-only` to hide unverified options. |
 | `get-llm PATH` | Analyze a directory or UTF-8 proposal. Use `.` for the working directory. |
 | `get-llm ask "TASK"` | Rank a standalone description without scanning a folder. |
-| `get-llm serve [PATH]` | Start the graph. Defaults to the current directory when no tasks or demo are supplied. |
-| `get-llm models` | List recent text-model releases separately from rankings. |
-| `get-llm mcp` | Start a local agent tool server over standard input/output. |
-| `get-llm install-skill` | Install a portable skill in `~/.agents/skills/get-llm`. |
+| `fit serve [PATH]` | Start the graph. Defaults to the current directory when no tasks or demo are supplied. |
+| `fit models` | List recent text-model releases separately from rankings. |
+| `fit mcp` | Start a local agent tool server over standard input/output. |
+| `fit install-skill` | Install a portable skill in `~/.agents/skills/fit`. |
 | `get-llm install-plugin` | Register the marketplace and enable Get LLM in Codex. |
 | `get-llm --version` | Print the installed package version. |
 | `get-llm -h` or `--help` | Show help. Also available for `ask`, `serve`, `models`, `mcp` and `install-skill`. |
@@ -159,8 +159,8 @@ Only `title` is required. Optional fields are `family`, `risk`, `complexity` (0�
 Ask your agent **“Use Get LLM to list models released today”** or run the following commands. The first checks today's UTC listings directly. The second filters the last 30 calendar days by provider.
 
 ~~~sh
-get-llm models --days 1 --refresh
-get-llm models --provider anthropic --provider google --provider openai
+fit models --days 1 --refresh
+fit models --provider anthropic --provider google --provider openai
 ~~~
 
 **Checked 22 December 2026.** [models.dev](https://models.dev/api.json) listed 689 text-output entries dated within the last 30 calendar days across 127 provider IDs. Providers can list the same model. The two entries dated today both identify Kimi K3.2 Flash. Dates below are catalog metadata and can differ from announcement dates.
@@ -181,8 +181,8 @@ Choose the interface your agent supports. Python 3.12+ runs the same analysis an
 | Agent supports | Setup |
 | --- | --- |
 | Local MCP tools | Configure the stdio server below. |
-| Agent Skills | Run `get-llm install-skill` to copy a self-contained skill to `~/.agents/skills/get-llm`. |
-| Another skills directory | Run `get-llm install-skill --dir "$HOME/.claude/skills"` or substitute the host's skills folder. |
+| Agent Skills | Run `fit install-skill` to copy a self-contained skill to `~/.agents/skills/fit`. |
+| Another skills directory | Run `fit install-skill --dir "$HOME/.claude/skills"` or substitute the host's skills folder. |
 | Codex plugins | Run `get-llm install-plugin`. Existing enabled installations are preserved. |
 | Shell commands | Ask the agent to run `get-llm . --goal "Review order search"` in the project folder. |
 
@@ -194,7 +194,7 @@ Add this entry to a client that accepts `mcpServers` configuration. By default t
 {
   "mcpServers": {
     "get-llm": {
-      "command": "get-llm",
+      "command": "fit",
       "args": ["mcp"]
     }
   }
@@ -202,6 +202,8 @@ Add this entry to a client that accepts `mcpServers` configuration. By default t
 ~~~
 
 For Windows clients that cannot launch npm command shims, use `node` as the command and add the absolute path to `get-llm/bin/get-llm.cjs` under `npm root -g` as the first argument. Use forward slashes in Windows JSON paths. Add `--offline` to use cached public data only.
+
+For one request, call `fit` with `{"task":"Review checkout retries"}`. Add `"verified_only":true` to hide inventory options. Start with `fit mcp --root .` from the project for full repository context. Without a configured root the MCP service sees only task input.
 
 The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools include `recent_models` for catalog lookups, `inspect_project` for structured analysis and `rank_models` for rankings with optional budget, latency and accuracy limits. To enable local project inspection, append `"--root", "/absolute/path/to/project"` to the arguments at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
 
@@ -215,7 +217,7 @@ With Codex CLI available, enable the [Get LLM skill](plugins/get_llm/skills/rank
 get-llm install-plugin
 ~~~
 
-Select **Get LLM** in a new Codex chat and try this prompt.
+Select **Fit** in a new Codex chat and try this prompt.
 
 > Analyze this repository. Break order search into implementation, testing and review tasks. Rank models and thinking levels for each.
 
@@ -388,7 +390,7 @@ get-llm ask "Add order search and pagination" --inspect
 get-llm ask "Add order search and pagination" --offline
 ~~~
 
-In this snapshot, local analysis classified the request as **implementation**, complexity **3/8**, medium risk. It estimated 523 input tokens and reserved 2,048 more. The final command used the freshly cached public data and returned the following result.
+In this snapshot, local analysis classified the request as **implementation**, complexity **3/8**, medium risk. It estimated 523 input tokens and reserved 2,048 more. The v1.2 command used the freshly cached public data and returned the following result. Version 2 also lists tier-specific availability.
 
 ~~~text
 ## Add order search and pagination
@@ -457,7 +459,7 @@ codex plugin list --marketplace get-llm-local --json
 <details>
 <summary><strong>Build npm and curl installers</strong></summary>
 
-Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.4.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-2.0.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
 
 For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
 

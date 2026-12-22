@@ -14,11 +14,11 @@ def install_skill(args):
     parser = argparse.ArgumentParser(prog="get-llm install-skill")
     parser.add_argument("--dir", type=Path, default=Path.home() / ".agents/skills",
                         help="Agent's skills directory, e.g. ~/.claude/skills")
-    target = parser.parse_args(args).dir.expanduser().resolve() / "get-llm"
+    target = parser.parse_args(args).dir.expanduser().resolve() / "fit"
     if target.is_symlink():
         parser.error("Refusing to replace a symbolic link")
     files = {"SKILL.md": (SKILL / "SKILL.md").read_text(encoding="utf8").replace(
-        "name: rank\n", "name: get-llm\n", 1).encode()}
+        "name: rank\n", "name: fit\n", 1).encode()}
     for script in (SKILL / "scripts").iterdir():
         if script.suffix not in (".py", ".html", ".css", ".js") or not script.is_file():
             continue
@@ -34,7 +34,7 @@ def install_skill(args):
         path.parent.mkdir(exist_ok=True)
         with path.open("xb") as f:
             f.write(data)
-    print(f"Installed Get LLM skill at {target}")
+    print(f"Installed Fit skill at {target}")
     return 0
 
 
@@ -84,11 +84,11 @@ def main():
         from agent_server import serve
         return serve(args[1:], cli)
     if args in (["-h"], ["--help"]):
-        print("get-llm install-skill     Install a portable Agent Skill")
-        print("get-llm mcp --root PATH   Start the local MCP stdio server")
-        print("get-llm install-plugin    Register and enable the bundled Codex skill")
-        print("get-llm --version         Show installed version\n")
-    sys.argv[0] = "get-llm"
+        print("fit install-skill     Install a portable Agent Skill")
+        print("fit mcp --root PATH   Start the local MCP stdio server")
+        print("fit install-plugin    Register and enable the bundled Codex skill")
+        print("fit --version         Show installed version\n")
+    sys.argv[0] = "fit"
     return cli.main(args)
 
 

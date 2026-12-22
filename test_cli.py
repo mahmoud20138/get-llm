@@ -21,7 +21,8 @@ class CommandTests(unittest.TestCase):
         with TemporaryDirectory() as folder, patch.object(sources, "_download", side_effect=data.__getitem__), redirect_stdout(io.StringIO()) as output:
             get_llm.main(["ask", "Implement a Python order filter", "--cache", folder])
         self.assertEqual(output.getvalue().splitlines(), [
-            "## Implement a Python order filter", "1. B-v1 — medium", "2. C-v1 — high"])
+                "## Implement a Python order filter", "Top-tier", "  No verified fit", "Mid-tier",
+                "  #1 B-v1 — medium ★ Best fit", "  #2 C-v1 — high", "Local", "  No verified fit"])
 
     @patch.dict("os.environ", {"GET_LLM_FEEDS": FEED})
     def test_public_feed_to_report(self):
@@ -36,7 +37,8 @@ class CommandTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(get_llm.main(args + ["--audit", str(audit)]), 0)
             self.assertEqual(output.getvalue().splitlines(), [
-                "## Implement a Python filter", "1. B-v1 — medium", "2. C-v1 — high"])
+                "## Implement a Python filter", "Top-tier", "  No verified fit", "Mid-tier",
+                "  #1 B-v1 — medium ★ Best fit", "  #2 C-v1 — high", "Local", "  No verified fit"])
             report = json.loads(audit.read_text(encoding="utf8"))
             self.assertEqual(report["covered"], 1)
             self.assertEqual(report["tasks"][0]["ranking"][0]["evidence"]["feed"], FEED)

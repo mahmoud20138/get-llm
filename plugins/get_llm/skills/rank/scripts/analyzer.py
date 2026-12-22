@@ -248,6 +248,16 @@ def analyze(path: Path | None, goals: list[str]) -> dict:
         for p in direct:
             context.update(graph[p])
             context.update(reverse[p])
+        # Trace transitive dependencies across the project, avoiding import cycles.
+        pending = list(context)
+        while pending:
+            for ref in graph[pending.pop()]:
+                if ref not in context:
+                    context.add(ref)
+                    pending.append(ref)
+        context.update(p for p in files if Path(p).name.lower() in {
+            "package.json","pyproject.toml","cargo.toml","go.mod","requirements.txt",
+            "pom.xml","composer.json","agents.md","readme.md"} and "/" not in p)
         context.update(r["file"] for r in related)
         if not source and not related:
             context.update(files)

@@ -88,14 +88,42 @@ def agent_analysis(path, raw):
     return project
 
 
-def display(report):
+def active_project(start=None):
+    """Find the containing workspace without walking a home directory or drive."""
+    here = (start or Path.cwd()).absolute()
+    fallback = None
+    for folder in (here,*here.parents):
+        if folder in (Path.home(),Path(folder.anchor)) or folder.name.lower() in ("windows","system32","syswow64"):
+            break
+        if (folder/".git").exists():
+            return folder
+        if fallback is None and any((folder/name).is_file() for name in
+                ("package.json","pyproject.toml","Cargo.toml","go.mod","pom.xml","README.md","spec.md","requirements.txt")):
+            fallback = folder
+    return fallback
+
+
+def display(report, verified_only=False):
     blocks = []
     for task in report["tasks"]:
         lines = ["## " + clean(task["title"])]
-        for item in task["ranking"]:
-            lines.append(f'{item["rank"]}. {clean(item["model"])} — {clean(item["effort"])}')
         if not task["ranking"]:
             lines.append(clean(task["reason"]))
+        if task.get("blocked"):
+            blocks.append("\n".join(lines))
+            continue
+        for tier, group in task["tiers"].items():
+            lines.append(tier)
+            for item in group["verified"]:
+                mark = " ★ Best fit" if item["rank"]==1 else ""
+                lines.append(f'  #{item["rank"]} {clean(item["model"])} — {clean(item["effort"])}{mark}')
+            if not verified_only and group["alternatives"]:
+                label = "Unverified open weights · check hardware" if tier=="Local" else "Unverified catalog options"
+                lines.append("  "+label)
+                for item in group["alternatives"]:
+                    lines.append(f'  • {clean(item["model"])} — {clean(item["effort"])}')
+            elif not group["verified"]:
+                lines.append("  No verified fit")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
 
@@ -132,12 +160,18 @@ def main(argv=None, default_cache=CACHE):
         argv.pop(0)
     if argv[:1] == ["models"] and (len(argv)==1 or argv[1].startswith(("--provider","--days","--json","--offline","--refresh","--cache","--help","-h"))):
         return list_models(argv[1:], default_cache)
-    if argv[:1] == ["ask"]:
+    standalone = argv[:1] == ["ask"]
+    if standalone:
         if len(argv) < 2 or argv[1].startswith("-"):
             print('Usage: get-llm ask "Describe the task" [--offline]')
             return 0 if len(argv)>1 and argv[1] in ("-h","--help") else 2
         argv = ["--goal", argv[1], *argv[2:]]
+    elif argv and not argv[0].startswith("-") and not Path(argv[0]).exists():
+        if ("/" not in argv[0] and "\\" not in argv[0]) or " " in argv[0]:
+            argv = ["--goal", argv[0], *argv[1:]]
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", type=Path, dest="root", help="override automatic project discovery")
+    parser.add_argument("--verified-only", action="store_true", help="hide unverified catalog alternatives")
     parser.epilog = 'Use get-llm serve --help for the 3D graph, models for releases or ask "Design a refund workflow" for a task.'
     if serving:
         parser.prog = "get-llm serve"
@@ -166,6 +200,12 @@ def main(argv=None, default_cache=CACHE):
     for flag in ("tools","allowed","deployments"):
         parser.add_argument("--"+flag, action="append", default=[], help="repeat per "+flag[:-1]+" constraint")
     args = parser.parse_args(argv)
+    if args.root:
+        if args.project:
+            parser.error("Specify one project path")
+        args.project = args.root
+    if not args.project and not standalone and (args.goal or args.agent_tasks):
+        args.project = active_project()
     if serving:
         if args.demo and (args.project or args.goal or args.agent_tasks or args.name):
             parser.error("--demo cannot include real project data")
@@ -195,6 +235,10 @@ def main(argv=None, default_cache=CACHE):
                 catalog = refresh(args.cache, offline=args.offline, force=args.refresh)
                 args.refresh = False
                 report = recommend(current, catalog, policy, datetime.now(timezone.utc).date())
+                if args.verified_only:
+                    for task in report["tasks"]:
+                        for group in task["tiers"].values():
+                            group["alternatives"]=[]
                 return graph.view(report, args.project, args.name)
             return graph.serve(args.port, args.open, snapshot)
         if args.agent_tasks:
@@ -219,7 +263,7 @@ def main(argv=None, default_cache=CACHE):
             payload = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False)
             with args.audit.open("x", encoding="utf8") as stream:
                 stream.write(payload + "\n")
-        print(display(report))
+        print(display(report,args.verified_only))
         return 0
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

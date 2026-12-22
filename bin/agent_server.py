@@ -16,6 +16,11 @@ TASK = {"type":"object", "required":["title"], "additionalProperties":False,
             "complexity":{"type":"integer", "minimum":0, "maximum":8},
             "files":STRINGS, "depends_on":STRINGS, "blocked":{"type":"string"}}}
 TOOLS = [
+    {"name":"fit",
+     "description":"Find top-tier, mid-tier and local model options for one task. Use the configured project. Keep unverified alternatives clearly labeled.",
+     "inputSchema":{"type":"object","additionalProperties":False,"required":["task"],
+                    "properties":{"task":{"type":"string","minLength":1,"maxLength":500},
+                                  "verified_only":{"type":"boolean"}}}},
     {"name":"recent_models",
      "description":"List recently released text models by models.dev catalog date. Filter by provider IDs to limit output. These listings are not recommendations.",
      "inputSchema":{"type":"object","additionalProperties":False,"properties":{
@@ -41,6 +46,13 @@ def call(cli, options, name, args):
         raise ValueError("Unsupported argument. Only the configured project may be analyzed.")
     if name == "recent_models":
         return json.dumps(cli.recent_models(cli.CACHE, offline=options.offline, **args), ensure_ascii=False)
+    if name == "fit":
+        if not isinstance(args.get("verified_only",False),bool):
+            raise ValueError("verified_only must be boolean")
+        project = cli.agent_analysis(options.root,json.dumps([{"title":args.get("task")}]))
+        catalog = cli.refresh(cli.CACHE,offline=options.offline)
+        report = cli.recommend(project,catalog,cli.Policy(),datetime.now(timezone.utc).date())
+        return cli.display(report,args.get("verified_only",False))
     if name == "inspect_project":
         goals = args.get("goals", [])
         if not isinstance(goals, list) or len(goals)>200 or not all(

@@ -143,10 +143,18 @@ function select(i){
   $('effort').textContent=best?'Thinking level · '+best.effort:
      t.blocked?'Resolve this before starting.':'No model met all checks. You can still copy the task context.';
   $('pick').classList.toggle('empty',!best);
-  $('alternatives').hidden=!best;
-  $('ranked').replaceChildren(...t.models.map(m=>{
-    const li=document.createElement('li');li.textContent=m.name+' · '+m.effort;return li;
-  }));
+  $('alternatives').hidden=!best&&!t.tiers;
+  $('ranked').replaceChildren();
+  const tiers=t.tiers||{'Demo':{verified:t.models.map(m=>({...m,model:m.name})),alternatives:[]}};
+  for(const [tier,group] of Object.entries(tiers)){
+    const head=document.createElement('h4');head.textContent=tier;$('ranked').append(head);
+    for(const row of [...group.verified,...group.alternatives]){
+      const line=document.createElement('div');
+      line.textContent=row.model+' · '+row.effort+(row.verified===false?' · Unverified':'');
+      $('ranked').append(line);
+    }
+    if(!group.verified.length&&!group.alternatives.length)$('ranked').append('No verified fit');
+  }
   $('note').value=saved.note||'';
   $('status').value=saved.status||'Not started';
   $('saved').textContent=saved.revision?'Saved in this browser':'Local to this browser';
@@ -190,7 +198,7 @@ async function load(){
     $('mode').textContent=data.demo?'Fictional demo':'Local';
     $('mode').classList.toggle('demo',data.demo);
     $('name').textContent=data.name;
-    document.title=data.name+' · Get LLM';
+    document.title=data.name+' · Fit';
     $('tasks').replaceChildren(...data.tasks.map((t,i)=>new Option(t.id+'   '+t.title,i)));
     const last=storage.get('get-llm:last:'+data.key);
     document.querySelector('aside').hidden=false;

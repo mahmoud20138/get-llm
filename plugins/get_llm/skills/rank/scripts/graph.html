@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Get LLM · Task graph</title>
+<title>Fit · Task graph</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/graph.js" defer></script>
 </head>
@@ -12,7 +12,7 @@
   <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#bba4ff" stroke-width="2.7" aria-hidden="true">
     <path d="m4 11 14-8 14 8v15l-14 8-14-8zM4 11l14 8 14-8M18 19v15M11 7l14 8v7"/>
   </svg>
-  <strong>Get LLM</strong><span class="slash">/</span><span>Task graph</span>
+  <strong>Fit</strong><span class="slash">/</span><span>Task graph</span>
   <div class="end"><small id="mode">Local</small><button id="reload">↻ &nbsp; Reload</button></div>
 </header>
 <main>
@@ -38,7 +38,7 @@
     <h3 id="model"></h3>
     <div id="effort"></div>
   </div>
-  <details id="alternatives"><summary>All qualifying models</summary><ol id="ranked"></ol></details>
+  <details id="alternatives"><summary>Model tiers and alternatives</summary><div id="ranked"></div></details>
   <div id="work">
     <div class="row"><label for="status" class="eyebrow">Progress</label>
     <select id="status"><option>Not started</option><option>In progress</option><option>Done</option></select></div>

@@ -1,10 +1,10 @@
 {
   "name": "get-llm",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "Analyze a repository or proposal and rank verified models and reasoning levels per task.",
   "skills": "./skills/",
   "interface": {
-    "displayName": "Get LLM",
+    "displayName": "Fit",
     "shortDescription": "Rank models and reasoning levels for each task",
     "longDescription": "Use Codex to break a project into tasks. Compare every qualifying model using recent public benchmark evidence, risk, cost and latency.",
     "category": "Productivity",
