@@ -1,109 +1,140 @@
-# get_llm
+<p align="center">
+  <img src="docs/get-llm.svg" width="100%" alt="Get LLM — Choose a model and reasoning level for each project task. CLI and Codex plugin.">
+</p>
 
-## Install
+<p align="center">
+  <a href="#quick-start"><img alt="Python 3.12 or newer" src="https://img.shields.io/badge/Python-3.12%2B-66eed8?style=flat-square&amp;labelColor=191933"></a>
+  <a href="#codex-plugin"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex-plugin-b69aff?style=flat-square&amp;labelColor=191933"></a>
+  <a href="#public-evidence"><img alt="Public benchmarks from the last 30 days" src="https://img.shields.io/badge/Public%20benchmarks-30%20days-ffa870?style=flat-square&amp;labelColor=191933"></a>
+</p>
 
-Both methods require Python 3.12 or newer. Choose one. No model keys, paid calls or background services are installed. The package has no npm dependencies. The project has not been published to npm or a public download host.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#codex-plugin">Codex plugin</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#ranking-weights">Ranking weights</a> ·
+  <a href="#public-evidence">Public evidence</a>
+</p>
 
-### npm (Node.js 18+)
+**Get LLM** reads a codebase or project proposal and ranks models for each task. A label change and a payment migration can call for different reasoning levels, even in the same repository. Each qualifying model appears once, at its best supported setting.
 
-From the repository root, install the packaged release. To build the archive from a fresh clone, run `npm run build` first.
+## Quick start
 
-~~~sh
-npm install -g ./dist/get-llm-1.0.0.tgz
-get-llm --version
-get-llm --help
-~~~
-
-For local development, `npm install -g .` links to this checkout. For a project-only installation, use `npm install /absolute/path/to/get-llm-1.0.0.tgz` and invoke the project binary with `npx --no-install get-llm --help`. The launcher discovers Python automatically. Override with GET_LLM_PYTHON if needed. Remove a global installation with `npm uninstall -g get-llm`.
-
-### curl (no Node.js required)
-
-The standalone installer contains the engine and plugin. From this checkout on Windows PowerShell, copy the release with curl, verify its digest and install it under your user profile.
-
-~~~powershell
-$url = ([uri](Resolve-Path ./dist/install.py).Path).AbsoluteUri
-$out = Join-Path $env:TEMP 'get-llm-install.py'
-curl.exe -fsSL $url -o $out
-if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
-$expected = ((Select-String '  install.py$' ./dist/SHA256SUMS).Line -split ' ')[0]
-if ((Get-FileHash $out).Hash -ne $expected) { throw 'Invalid installer' }
-python -I $out
-& "$HOME/.local/bin/get-llm.cmd" --version
-~~~
-
-On macOS or Linux with Python 3.12+, run these commands from the repository root.
+Install from GitHub with **Node.js 18+** and **Python 3.12+**. Run these commands in the project you want to analyze.
 
 ~~~sh
-curl -fsSL "file://$(pwd)/dist/install.py" -o ./get-llm-install.py &&
-python3 -I ./get-llm-install.py &&
-"$HOME/.local/bin/get-llm" --version
+npm install -g github:mahmoud20138/get-llm
+get-llm . --goal "Add order search and pagination" --inspect
+get-llm . --goal "Add order search and pagination"
 ~~~
 
-For HTTP distribution, host the files in dist together over HTTPS, replace the file URL with the hosted install.py URL and verify the SHA-256 digest against a trusted release copy. Use --prefix to choose a different installation directory. Add its bin folder to PATH. Standalone files live under PREFIX/lib/get-llm/VERSION with a launcher in PREFIX/bin.
+The first scan shows the task analysis locally. The second checks public benchmark data and prints a ranking or the reason a ranking is unavailable. The CLI sends no project files to benchmark sources.
 
-### Enable the Codex skill
+| Codebase | Proposed project |
+| --- | --- |
+| Repeat `--goal` for separate outcomes. | Put each task in a Markdown bullet and indent its acceptance checks. |
+| `get-llm . --goal "Review permissions"` | `get-llm examples/shop.md` from the [cloned repository](examples/shop.md) |
 
-After either installation, run `get-llm install-plugin` once with Codex CLI available. Skip this if Get LLM is already enabled. Keep the installation in place while it serves as the plugin marketplace. For maintainers, `npm test` runs the engine tests and `python tools/smoke.py` verifies both installers after a build.
+### Example output
+
+For the fictional order-filter example in the [worked calculation](PLAN.md#6-output-and-worked-examples), two models qualify.
+
+~~~text
+## Filter refunded orders
+1. B-v1 — medium
+2. C-v1 — high
+~~~
+
+> [!IMPORTANT]
+> **Live coverage is limited.** The bundled benchmark sources currently lack the evidence needed to verify a model and reasoning level. Expect `Insufficient public evidence` until a [compatible public feed](#additional-public-data) supplies those details. Local analysis with `--inspect` works independently.
 
 ## Codex plugin
 
-Open a project in a new Codex chat, select **Get LLM** from the plugin picker and ask “Analyze this repository and rank models for implementing order search and its tests.” For a proposed project, attach a Markdown specification or describe the goal.
+With Codex CLI available, enable the [Get LLM skill](plugins/get_llm/skills/rank/SKILL.md) once.
 
-The [rank skill](plugins/get_llm/skills/rank/SKILL.md) uses the current Codex agent to inspect relevant code, break down work and identify dependencies, risks and evidence. The bundled Python engine validates these annotations and ranks models. It rejects agent-supplied benchmark data. The engine never calls a model. The Codex session itself uses your normal account and project permissions.
-
-To install on another computer with Codex CLI and Python 3.12+, run these commands from the cloned repository. Keep the clone at a stable path.
-
-~~~powershell
-codex plugin marketplace add .
-codex plugin add get-llm@get-llm-local
-codex plugin list --marketplace get-llm-local --json
+~~~sh
+get-llm install-plugin
 ~~~
 
-The plugin keeps its public snapshots in ~/.cache/get-llm. The standalone launcher uses .local/cache beside this README. Both use the same engine. For a local-only task summary, run `python get_llm.py examples/shop.md --inspect`. To remove the plugin, run `codex plugin remove get-llm@get-llm-local`.
+Select **Get LLM** in a new Codex chat and try this prompt.
 
-## Standalone use
+> Analyze this repository. Break order search into implementation, testing and review tasks. Rank models and thinking levels for each.
 
-A local, read-only Python 3.12+ command-line tool. It analyzes a repository or proposal, then ranks every qualifying model once per task. The result shows only rank, model and reasoning level. No model calls, API keys, paid testing or package installation are required.
+Codex identifies relevant files, dependencies and risks. The Python engine validates the annotations and checks public results. The agent cannot supply its own benchmark scores. Codex uses your normal account and project permissions. The standalone engine makes no model calls.
 
-## Start here
+## How it works
 
-From this directory in PowerShell, try the supplied proposal or analyze a codebase with a concrete goal.
-
-~~~powershell
-python get_llm.py examples/shop.md
-python get_llm.py . --goal "Fix context sizing in analyzer.py"
-python get_llm.py examples/shop.md --offline --audit .local/shop-audit.json
-python get_llm.py --help
+~~~mermaid
+flowchart TD
+    A["Repository + goal"] --> C["Identify tasks and dependencies"]
+    B["Project proposal"] --> C
+    C --> D["Estimate context, complexity and risk"]
+    D --> E{"Which settings qualify?"}
+    F["Public runs from the last 30 days"] --> E
+    E -->|Eligible| G["Score quality, cost and speed"]
+    G --> H["Rank every model once per task"]
+    E -->|None| I["Explain the evidence gap or constraint"]
+    classDef input fill:#dbeafe,stroke:#5289d9,color:#142b51
+    classDef analysis fill:#e9e1ff,stroke:#9770d5,color:#33225f
+    classDef check fill:#ffebd8,stroke:#ee9753,color:#632e11
+    classDef output fill:#c2f8ec,stroke:#25b19c,color:#103e36
+    class A,B,F input
+    class C,D,G analysis
+    class E,I check
+    class H output
 ~~~
 
-Use a new filename for each audit. A report can contain private requirement text, paths and symbol names. Keep it local and outside the analyzed tree or in a hidden directory. No repository data is included in public requests. The tool reads project files without importing them or running their tests. Use the tool from its own trusted directory.
+## Ranking weights
 
-**Current coverage.** The first live snapshot on 2026-12-22 contained 69 Aider records outside the window and 213 SWE-bench records with submission dates but no verified run dates. Neither adapter establishes tested context length from those rows. Both sample analyses correctly yielded “Insufficient public evidence.” The bundled sources alone cannot produce verified rankings with those fields missing. A public feed with adequate evidence is needed. Catalog counts are provider IDs, not distinct verified models. Test examples are fictional and are never used as live results.
+The engine checks reliability, context capacity and hard limits before scoring. The more demanding of **task complexity** and **risk** sets the weights. A high-risk change uses the complex profile even if it touches one line.
 
-## Inputs
+<img src="docs/weights.svg" width="100%" alt="Quality, cost efficiency and speed weights. Simple 45%, 30%, 25%. Moderate 60%, 25%, 15%. Complex 85%, 10%, 5%.">
 
-- Pass a UTF-8 Markdown or text file with one task per bullet and indented acceptance conditions. See [the example](examples/shop.md). Use “depends on T1” for a prerequisite, counting from one in input order.
-- For a repository, repeat --goal for individual outcomes. Alternatively include spec.md, tasks.md, PRD.md or proposal.md inside the tree. Without intent the tool requests clarification.
-- Optional constraints include --accuracy 0.9, --budget 0.08 (USD per task), --latency 10 (p95 seconds), --total 1.50 and --deadline 90 (bounded seconds for serial execution). Repeat --tools, --allowed and --deployments to supply required capabilities, allowed models and permitted deployments. Personal subscriptions are ignored.
-- Hard spending limits require published cost bounds. The serial project planner chooses a jointly feasible set of first choices over covered tasks. Each alternative must fit with the other first choices fixed. Recheck before combining alternatives. The exact search can be expensive for many tasks with two aggregate limits. An advisory tool cannot enforce a provider timeout or spending cap.
+Quality uses the lower bound of a 95% Wilson confidence interval over at least 30 comparable cases. The provisional floors are **85%** for low risk, **90%** for medium risk and **95%** for high risk. Extra context capacity earns no bonus. Unknown cost or speed earns no efficiency credit.
 
-The analyzer indexes supported source files, import links, direct callers by import, tests, entry points, requirement references, missing dependencies and simple conflicts. It estimates context using UTF-8 bytes and reserves space for output. Python uses syntax trees. Other languages use text patterns. Static analysis can miss dynamic dispatch, implicit dependencies, complex conflicts and sensitive files. The scan skips hidden directories, links, common generated or sensitive files, files over 1 MB and remaining files after approximately 48 MB. Review the JSON audit for exclusions. There is no runtime tracing, Git history analysis, exact model tokenizer or automatic restructuring of oversized work.
+<details>
+<summary><strong>Constraints, audit reports and analysis limits</strong></summary>
+
+| Option | Effect |
+| --- | --- |
+| `--accuracy 0.9` | Raise the minimum reliability bound to 90% where stricter. |
+| `--budget 0.08` · `--total 1.50` | Limit estimated bounded spending in USD per task or across covered tasks. |
+| `--latency 10` · `--deadline 90` | Limit task p95 seconds or bounded seconds for serial execution. |
+| `--tools` · `--allowed` · `--deployments` | Repeat to specify capabilities, allowed models or permitted deployments. |
+| `--audit report.json` | Save a new report with sources, exclusions, scores and coverage. |
+
+Keep audits private. They may include requirement text, paths and symbol names. Use a new filename outside the analyzed tree. Hard caps require published bounds. Each alternative is checked with the other first choices fixed. Recheck before combining substitutions. The planner cannot enforce provider limits.
+
+The analyzer follows imports, locates tests and entry points, and checks requirements for simple conflicts and cycles. It uses Python syntax trees and text patterns for other languages. It estimates tokens from UTF-8 bytes. Dynamic calls, implicit dependencies and sensitive files can escape detection. The scan skips hidden directories, links, common generated or sensitive files, files over 1 MB and remaining files after roughly 48 MB. Review the audit for exclusions.
+
+For proposals, use `depends on T1` to reference the first input task. For repositories, include a spec.md, tasks.md, PRD.md or proposal.md file to supply tasks without command-line goals.
+
+</details>
 
 ## Public evidence
 
-The first invocation each UTC day checks [models.dev](https://models.dev/api.json), [Aider](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/polyglot_leaderboard.yml) and [SWE-bench](https://github.com/SWE-bench/swe-bench.github.io/blob/master/data/leaderboards.json). Only the inventory comes from models.dev. Run the following commands separately.
+| Source | What it supplies |
+| --- | --- |
+| [models.dev](https://models.dev/api.json) | Provider and model inventory |
+| [Aider Polyglot](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/polyglot_leaderboard.yml) | First-attempt editing outcomes |
+| [SWE-bench](https://github.com/SWE-bench/swe-bench.github.io/blob/master/data/leaderboards.json) | Repository issue resolution records |
 
-~~~powershell
-python get_llm.py --refresh
-python get_llm.py --offline
-python get_llm.py --daily
-~~~
+The first run each UTC day refreshes public sources. Records expire 30 days after the benchmark **run date**, even during outages. In the 2026-12-22 snapshot, all 69 Aider records had expired and 213 SWE-bench entries lacked verified run dates. Neither source established tested context length for those records.
 
-The first forces a refresh. The second displays cache status without a network call. The last keeps a foreground worker open until Ctrl+C. No scheduled service is installed. Failures retain the previous snapshot, but the 30-day age check always uses the run date against today's UTC date. Protect the local cache against modification.
+| Command | Behavior |
+| --- | --- |
+| `get-llm --refresh` | Refresh immediately. |
+| `get-llm --offline` | Show local cache status. Add a project path to analyze from cache. |
+| `get-llm --daily` | Keep a foreground refresh worker running until Ctrl+C. |
+
+The installed CLI and plugin use `~/.cache/get-llm`. The source launcher uses `.local/cache`. Protect these snapshots against modification.
 
 ### Additional public data
 
-Set GET_LLM_FEEDS to comma-separated public HTTPS URLs serving JSON arrays or objects with a records array. Only use trusted publishers. No local benchmark file input, authentication, query parameters or redirects. Each response is capped at 32 MiB. The tool validates fields but cannot independently attest publisher claims. Never supply private or synthetic results.
+<details>
+<summary><strong>Configure GET_LLM_FEEDS and inspect the record format</strong></summary>
+
+Set `GET_LLM_FEEDS` to comma-separated public HTTPS URLs serving JSON arrays or objects with a records array. Only use trusted publishers. No local benchmark file input, authentication, query parameters or redirects. Each response is capped at 32 MiB. The tool validates fields but cannot independently attest publisher claims. Never supply private or synthetic results.
 
 Each record describes one public run. Use canonical model revision names across feeds and one row per setting. The feed producer must normalize aliases, independent case counts, context semantics and scoring rules.
 
@@ -121,12 +152,57 @@ Each record describes one public run. Use canonical model revision names across 
 | available, critical_failure, unstable | Boolean flags. Unavailable or flagged configurations fail |
 | deployment, tools | Deployment name and array of capability strings when constrained |
 
-The application does not convert arbitrary leaderboard percentages into pass counts. It requires 30 comparable cases and uses a 95% Wilson lower bound with provisional low, medium and high risk floors of 85%, 90% and 95%. Conflicting qualifying and failing runs for the same setting and deployment cause abstention. Compatible results are never pooled. The more demanding risk or complexity profile sets weights for quality, cost efficiency and speed. Defaults for scoring without user caps are $0.05/5s, $0.10/10s and $0.50/30s. These are scaling references, not enforced budgets. See [the design](PLAN.md) for weights and examples.
+Conflicting passing and failing runs for the same setting and deployment prevent qualification. The engine never pools results across runs. Without user limits, the scoring references for simple, moderate and complex profiles are $0.05 and 5 seconds, $0.10 and 10 seconds, and $0.50 and 30 seconds. These values only scale the scores.
 
-## Verification
+</details>
 
-~~~powershell
-python -m unittest discover -v
+## More installation options
+
+<details>
+<summary><strong>Run from source with Python only</strong></summary>
+
+~~~sh
+git clone https://github.com/mahmoud20138/get-llm.git
+cd get-llm
+python get_llm.py examples/shop.md --inspect
+python get_llm.py --help
 ~~~
 
-Tests use isolated fixtures and mocked downloads. The audit includes the source snapshot, zero-based record indices for rejections, weights, scores, comparison baselines, coverage and serial estimates for covered tasks. A source outage, unsupported family or lack of comparable evidence can leave the list empty. Successful parsing is not evidence of real-world ranking accuracy. The current policy has not been calibrated against a qualifying live cohort.
+Use Python 3.12 or newer. The engine uses only the standard library. To enable the plugin from this checkout, keep the directory at a stable path and run the following commands.
+
+~~~sh
+codex plugin marketplace add .
+codex plugin add get-llm@get-llm-local
+codex plugin list --marketplace get-llm-local --json
+~~~
+
+</details>
+
+<details>
+<summary><strong>Build npm and curl installers</strong></summary>
+
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.0.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+
+For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
+
+~~~sh
+curl -fsSL https://example.org/releases/install.py -o get-llm-install.py
+~~~
+
+On Windows use `curl.exe`. After verification, run `python -I get-llm-install.py`. The default prefix is `~/.local`. Override it with `--prefix` and add the prefix's bin directory to PATH.
+
+To uninstall, remove the plugin with `codex plugin remove get-llm@get-llm-local` before removing its marketplace directory. For a global npm installation, run `npm uninstall -g get-llm`.
+
+</details>
+
+## Development
+
+~~~sh
+npm test
+npm run build
+python tools/smoke.py
+~~~
+
+The tests use isolated fixtures and mocked downloads. The smoke check installs both distributions in temporary directories and checks the plugin when Codex is available. The scoring policy still needs validation against qualifying live results.
+
+[Implementation plan](PLAN.md) · [Project map](PROJECT-MAP.html) · [Ranking engine](plugins/get_llm/skills/rank/scripts/ranking.py)

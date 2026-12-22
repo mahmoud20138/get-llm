@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="275" viewBox="0 0 1000 275" role="img" aria-labelledby="title desc">
+  <title id="title">How task complexity and risk change ranking weights</title>
+  <desc id="desc">Quality, cost efficiency and speed contribute 45, 30 and 25 percent for simple tasks, 60, 25 and 15 percent for moderate tasks, and 85, 10 and 5 percent for complex tasks.</desc>
+  <rect width="1000" height="275" rx="18" fill="#11142b"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-size="21" fill="#eef0ff">
+    <circle cx="215" cy="43" r="8" fill="#66eed8"/><text x="235" y="50">Quality</text>
+    <circle cx="395" cy="43" r="8" fill="#b69aff"/><text x="415" y="50">Cost efficiency</text>
+    <circle cx="635" cy="43" r="8" fill="#ffa870"/><text x="655" y="50">Speed</text>
+    <g transform="translate(0 100)">
+      <text x="32" y="7">Simple</text>
+      <g transform="translate(206 0)"><rect y="-21" width="339" height="42" rx="5" fill="#66eed8"/><text x="169.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">45%</text></g>
+      <g transform="translate(548 0)"><rect y="-21" width="225" height="42" rx="5" fill="#b69aff"/><text x="112.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">30%</text></g>
+      <g transform="translate(776 0)"><rect y="-21" width="187" height="42" rx="5" fill="#ffa870"/><text x="93.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">25%</text></g>
+    </g>
+    <g transform="translate(0 159)">
+      <text x="32" y="7">Moderate</text>
+      <g transform="translate(206 0)"><rect y="-21" width="453" height="42" rx="5" fill="#66eed8"/><text x="226.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">60%</text></g>
+      <g transform="translate(662 0)"><rect y="-21" width="187" height="42" rx="5" fill="#b69aff"/><text x="93.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">25%</text></g>
+      <g transform="translate(852 0)"><rect y="-21" width="111" height="42" rx="5" fill="#ffa870"/><text x="55.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">15%</text></g>
+    </g>
+    <g transform="translate(0 218)">
+      <text x="32" y="7">Complex</text>
+      <g transform="translate(206 0)"><rect y="-21" width="643" height="42" rx="5" fill="#66eed8"/><text x="321.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">85%</text></g>
+      <g transform="translate(852 0)"><rect y="-21" width="73" height="42" rx="5" fill="#b69aff"/><text x="36.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">10%</text></g>
+      <g transform="translate(928 0)"><rect y="-21" width="35" height="42" rx="5" fill="#ffa870"/><text x="17.5" y="6" text-anchor="middle" fill="#11142b" font-size="17" font-weight="bold">5%</text></g>
+    </g>
+  </g>
+</svg>

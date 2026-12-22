@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">Get LLM</title>
+  <desc id="desc">A project branches into three paths that lead to ranked models and reasoning levels.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0c1025"/><stop offset="1" stop-color="#1c1841"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.3" fill="#9995ef" opacity=".23"/>
+    </pattern>
+    <linearGradient id="type"><stop stop-color="#69efdb"/><stop offset="1" stop-color="#90c6ff"/></linearGradient>
+  </defs>
+  <rect width="1200" height="340" rx="24" fill="url(#night)"/>
+  <rect x="500" width="700" height="340" rx="24" fill="url(#dots)"/>
+  <g font-family="Consolas,monospace" font-size="17" font-weight="bold" letter-spacing="3" fill="#b4b3d7">
+    <path d="M62 57l10 9-10 9m16 0h14" fill="none" stroke="#66eed8" stroke-width="3.5"/>
+    <text x="110" y="72">CLI  /  CODEX PLUGIN</text>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="55" y="193" font-size="119" font-weight="bold" letter-spacing="-6" fill="#fafaff">Get <tspan fill="url(#type)">LLM</tspan></text>
+    <text x="63" y="248" font-size="27" fill="#d4dcf8">Choose a model and reasoning level</text>
+    <text x="63" y="283" font-size="27" fill="#d4dcf8">for each project task.</text>
+  </g>
+  <g fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M616 170H702C793 170 747 76 838 76H944" stroke="#66eed8"/>
+    <path d="M616 170H944" stroke="#b69aff"/>
+    <path d="M616 170H702C793 170 747 264 838 264H944" stroke="#ffa870"/>
+    <circle cx="616" cy="170" r="37" fill="#181833" stroke="#e8e8ff"/>
+    <path d="M603 160l-10 10 10 10m26-20 10 10-10 10m-9-24-8 28" stroke="#e8e8ff" stroke-width="3"/>
+    <circle cx="702" cy="170" r="8" fill="#15142e" stroke="#e8e8ff"/>
+  </g>
+  <g font-family="Consolas,monospace" font-weight="bold" font-size="27">
+    <g transform="translate(944 76)" fill="#66eed8">
+      <circle cx="-86" r="9" stroke="#66eed8" stroke-width="4" fill="#171532"/>
+      <rect width="190" height="64" y="-32" rx="14" fill="#161331" stroke="#66eed8" stroke-width="2"/>
+      <text x="17" y="9">01</text>
+      <rect x="71" y="-7" width="99" height="14" rx="7" opacity=".18"/>
+      <rect x="71" y="-7" width="94" height="14" rx="7"/>
+    </g>
+    <g transform="translate(944 170)" fill="#b69aff">
+      <circle cx="-86" r="9" stroke="#b69aff" stroke-width="4" fill="#171532"/>
+      <rect width="190" height="64" y="-32" rx="14" fill="#161331" stroke="#b69aff" stroke-width="2"/>
+      <text x="17" y="9">02</text>
+      <rect x="71" y="-7" width="99" height="14" rx="7" opacity=".18"/>
+      <rect x="71" y="-7" width="71" height="14" rx="7"/>
+    </g>
+    <g transform="translate(944 264)" fill="#ffa870">
+      <circle cx="-86" r="9" stroke="#ffa870" stroke-width="4" fill="#171532"/>
+      <rect width="190" height="64" y="-32" rx="14" fill="#161331" stroke="#ffa870" stroke-width="2"/>
+      <text x="17" y="9">03</text>
+      <rect x="71" y="-7" width="99" height="14" rx="7" opacity=".18"/>
+      <rect x="71" y="-7" width="47" height="14" rx="7"/>
+    </g>
+  </g>
+</svg>
