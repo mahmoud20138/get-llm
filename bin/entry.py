@@ -19,7 +19,9 @@ def install_skill(args):
         parser.error("Refusing to replace a symbolic link")
     files = {"SKILL.md": (SKILL / "SKILL.md").read_text(encoding="utf8").replace(
         "name: rank\n", "name: get-llm\n", 1).encode()}
-    for script in (SKILL / "scripts").glob("*.py"):
+    for script in (SKILL / "scripts").iterdir():
+        if script.suffix not in (".py", ".html", ".css", ".js") or not script.is_file():
+            continue
         files[script.relative_to(SKILL)] = script.read_bytes()
     if target.exists():
         if all((target / k).is_file() and (target / k).read_bytes() == v for k,v in files.items()):

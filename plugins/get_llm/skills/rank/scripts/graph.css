@@ -1,0 +1,60 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b0e18;--line:#292d40;--ink:#f3f3ff;--muted:#a1a8c0;--purple:#b99aff;--mint:#57e4c0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header, .end, .row, #controls, #legend{display:flex;align-items:center}
+header{height:68px;padding:0 26px;gap:12px;background:#101320;border-bottom:1px solid var(--line);color:var(--muted)}
+header strong{font-size:20px;letter-spacing:-.7px;color:var(--ink)}
+.slash{color:#555a72;font-size:21px;margin:0 3px}
+.end{margin-left:auto;gap:24px}
+#mode:before,#legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:8px}
+#mode{color:var(--mint);font-weight:600}
+#mode.demo{color:#ffbd7e}
+#mode.demo:before{background:currentColor}
+button,select,textarea{background:#1a1f30;border:1px solid #33384b;color:var(--ink);border-radius:9px;font:inherit;max-width:100%}
+button,select,summary{cursor:pointer}
+button{padding:8px 14px;font-weight:500}
+button:hover,select:hover{background:#292f47}
+:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,28vw,420px);height:calc(100dvh - 68px)}
+#scene{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 48% 48%,#1c1c39 0%,#101323 48%,#090c15 92%)}
+#space{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#space:active{cursor:grabbing}
+#intro,#controls,#legend,#hint{position:absolute}
+#intro{left:4%;top:4%;max-width:91%;pointer-events:none}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.65px;color:var(--muted)}
+h1,h2,h3{line-height:1.22;overflow-wrap:anywhere}
+h1{font-size:clamp(24px,2.5vw,40px);letter-spacing:-1.3px;margin:5px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#summary,#hint,#legend,#meta,small,#links,#saved{font-size:13px;color:var(--muted)}
+#legend{bottom:30px;left:4%;gap:18px;flex-wrap:wrap}
+#legend span:nth-child(1):before{background:#ffb376}
+#legend span:nth-child(2):before{background:var(--purple)}
+#legend span:nth-child(4):before{background:#919bb6}
+#controls{bottom:22px;right:4%;gap:5px}
+#controls button,#back,#next{padding:0 11px;height:36px;min-width:36px;font-size:20px}
+#controls #reset{font-size:13px}
+#hint{top:5%;right:4%;pointer-events:none}
+aside{border-left:1px solid var(--line);padding:24px;background:#111521;overflow-y:auto;overflow-wrap:anywhere}
+.row{justify-content:space-between;gap:8px}
+#tasks{margin-top:16px;width:100%;padding:9px;text-overflow:ellipsis}
+h2{font-size:23px;letter-spacing:-.6px;margin:17px 0 8px}
+#meta{text-transform:capitalize}
+#links{margin-top:6px}
+#pick{background:linear-gradient(118deg,#142e30,#112328);border:1px solid #25524f;border-radius:14px;padding:19px;margin:21px 0 12px}
+#pick .eyebrow{color:var(--mint)}
+#pick.empty{background:#1d2130;border-color:#33394f}
+#pick.empty .eyebrow{color:#bdc6e3}
+h3{font-size:21px;letter-spacing:-.5px;margin:8px 0}
+#effort{color:#d3dbe9;font-size:13px}
+summary,#clear{color:var(--purple);font-size:13px}
+#work{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+#status{padding:5px 9px;font-size:13px}
+#work>label{display:block;margin:18px 0 7px}
+textarea{resize:vertical;padding:11px;width:100%;background:#0d101c}
+#clear{background:none;border:none;padding:3px 0}
+#warning{color:#ffbe8a;font-size:13px}
+.primary{display:block;background:#bda5ff;color:#18102b;border:none;font-weight:650;padding:12px;width:100%}
+.primary:hover{background:#d4c3ff}
+#feedback{display:block;text-align:center;margin:9px 0}
+@media(max-width:1150px){#hint{display:none}#legend{bottom:66px;gap:12px;font-size:12px}#controls{bottom:16px;left:4%}}
+@media(max-width:850px){main{display:block;height:auto}#scene{height:62dvh;min-height:480px}aside{overflow:visible;border:0;border-top:1px solid var(--line);padding:20px}header{gap:7px;padding:0 14px;height:60px}header strong{font-size:17px}.end{gap:10px}#mode{font-size:11px}#reload{padding:6px 9px}#legend{gap:10px}#legend span:before{margin-right:4px}}
+@media(max-width:540px){header>span{display:none}#summary{font-size:12px}#legend{font-size:11px}}

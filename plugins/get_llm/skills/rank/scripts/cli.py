@@ -127,6 +127,9 @@ def list_models(argv, default_cache):
 
 def main(argv=None, default_cache=CACHE):
     argv = list(sys.argv[1:] if argv is None else argv)
+    serving = argv[:1] == ["serve"]
+    if serving:
+        argv.pop(0)
     if argv[:1] == ["models"] and (len(argv)==1 or argv[1].startswith(("--provider","--days","--json","--offline","--refresh","--cache","--help","-h"))):
         return list_models(argv[1:], default_cache)
     if argv[:1] == ["ask"]:
@@ -135,17 +138,26 @@ def main(argv=None, default_cache=CACHE):
             return 0 if len(argv)>1 and argv[1] in ("-h","--help") else 2
         argv = ["--goal", argv[1], *argv[2:]]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.epilog = 'Use get-llm models for recent releases or get-llm ask "Design a refund workflow" for a standalone task.'
+    parser.epilog = 'Use get-llm serve --help for the 3D graph, models for releases or ask "Design a refund workflow" for a task.'
+    if serving:
+        parser.prog = "get-llm serve"
+        parser.add_argument("--port", type=int, default=8765, help="localhost port (0 selects a free port)")
+        parser.add_argument("--name", help="project display name")
+        parser.add_argument("--open", action="store_true", help="open the graph in a browser")
+        parser.add_argument("--demo", action="store_true", help="fictional example, no files or network")
     parser.add_argument("project", type=Path, nargs="?", help="repository directory or UTF-8 proposal")
     parser.add_argument("-g", "--goal", action="append", default=[], help="task to analyze (repeatable)")
     parser.add_argument("--agent-tasks", action="store_true", help="read agent task JSON from standard input")
-    parser.add_argument("--inspect", action="store_true", help="show local project summary without network access")
-    parser.add_argument("--audit", type=Path, help="write a new private local JSON report")
+    parser.set_defaults(inspect=False, audit=None, daily=False)
+    if not serving:
+        parser.add_argument("--inspect", action="store_true", help="show local project summary without network access")
+        parser.add_argument("--audit", type=Path, help="write a new private local JSON report")
     parser.add_argument("--cache", type=Path, default=default_cache)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--offline", action="store_true", help="only read the public cache")
     mode.add_argument("--refresh", action="store_true", help="force a public data refresh")
-    mode.add_argument("--daily", action="store_true", help="keep refreshing at UTC midnight until stopped")
+    if not serving:
+        mode.add_argument("--daily", action="store_true", help="keep refreshing at UTC midnight until stopped")
     parser.add_argument("--budget", type=float, help="hard USD cap per task")
     parser.add_argument("--total", type=float, help="hard USD cap for all covered tasks")
     parser.add_argument("--latency", type=float, help="maximum p95 seconds per task")
@@ -154,17 +166,37 @@ def main(argv=None, default_cache=CACHE):
     for flag in ("tools","allowed","deployments"):
         parser.add_argument("--"+flag, action="append", default=[], help="repeat per "+flag[:-1]+" constraint")
     args = parser.parse_args(argv)
+    if serving:
+        if args.demo and (args.project or args.goal or args.agent_tasks or args.name):
+            parser.error("--demo cannot include real project data")
+        if not (args.project or args.goal or args.agent_tasks or args.demo):
+            args.project = Path.cwd()
     has_input = bool(args.project or args.goal or args.agent_tasks)
     if args.inspect and not has_input:
         parser.error("Specify a project or task")
     if args.agent_tasks and args.goal:
         parser.error("Use either --agent-tasks or --goal")
-    if not has_input and not (args.daily or args.refresh or args.offline):
+    if not has_input and not (serving or args.daily or args.refresh or args.offline):
         parser.error("Specify a project or --refresh")
     if args.daily and has_input:
         parser.error("--daily is a standalone refresh worker")
     try:
         policy = Policy(**{k: v for k,v in vars(args).items() if k in Policy.__dataclass_fields__})
+        if serving:
+            if __package__:
+                from . import graph
+            else:
+                import graph
+            if args.demo:
+                return graph.serve(args.port, args.open, graph.demo)
+            raw = sys.stdin.buffer.read(256001).decode("utf-8-sig") if args.agent_tasks else None
+            def snapshot():
+                current = agent_analysis(args.project, raw) if raw is not None else analyze(args.project, args.goal)
+                catalog = refresh(args.cache, offline=args.offline, force=args.refresh)
+                args.refresh = False
+                report = recommend(current, catalog, policy, datetime.now(timezone.utc).date())
+                return graph.view(report, args.project, args.name)
+            return graph.serve(args.port, args.open, snapshot)
         if args.agent_tasks:
             project = agent_analysis(args.project, sys.stdin.buffer.read(256001).decode("utf-8-sig"))
         else:

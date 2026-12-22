@@ -1,6 +1,6 @@
 {
   "name": "get-llm",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Analyze a repository or proposal and rank verified models and reasoning levels per task.",
   "skills": "./skills/",
   "interface": {

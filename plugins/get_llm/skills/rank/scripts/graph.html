@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get LLM · Task graph</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/graph.js" defer></script>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#bba4ff" stroke-width="2.7" aria-hidden="true">
+    <path d="m4 11 14-8 14 8v15l-14 8-14-8zM4 11l14 8 14-8M18 19v15M11 7l14 8v7"/>
+  </svg>
+  <strong>Get LLM</strong><span class="slash">/</span><span>Task graph</span>
+  <div class="end"><small id="mode">Local</small><button id="reload">↻ &nbsp; Reload</button></div>
+</header>
+<main>
+<section id="scene" aria-label="Interactive task graph">
+  <canvas id="space" tabindex="0" aria-label="3D graph. Drag to orbit, scroll to zoom or use arrow keys. Select tasks from the adjacent menu."></canvas>
+  <div id="intro"><div class="eyebrow" id="kicker">Project</div><h1 id="name">Loading…</h1>
+    <div id="summary" aria-live="polite"></div>
+  </div>
+  <div id="legend"><span>Project</span><span>Task</span><span>Best model</span><span>Unranked</span></div>
+  <div id="controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button></div>
+  <span id="hint">Drag to orbit &nbsp; · &nbsp; Scroll to zoom</span>
+</section>
+<aside hidden>
+  <div class="row"><label for="tasks" class="eyebrow">Task details</label>
+    <div><button id="back" aria-label="Previous task">‹</button> <button id="next" aria-label="Next task">›</button></div>
+  </div>
+  <select id="tasks" aria-label="Select a task"></select>
+  <h2 id="title"></h2>
+  <div id="meta"></div>
+  <div id="links"></div>
+  <div id="pick">
+    <div class="eyebrow" id="match">Best match</div>
+    <h3 id="model"></h3>
+    <div id="effort"></div>
+  </div>
+  <details id="alternatives"><summary>All qualifying models</summary><ol id="ranked"></ol></details>
+  <div id="work">
+    <div class="row"><label for="status" class="eyebrow">Progress</label>
+    <select id="status"><option>Not started</option><option>In progress</option><option>Done</option></select></div>
+    <label for="note">Where did you leave off?</label>
+    <textarea id="note" rows="3" maxlength="4000" placeholder="What changed? What should the agent check next?"></textarea>
+    <div class="row"><small id="saved" role="status"></small><button id="clear">Clear note</button></div>
+    <p id="warning"></p>
+    <button id="copy" class="primary">Copy start prompt</button>
+    <small id="feedback" role="status">Paste into your AI agent to begin.</small>
+    <textarea id="fallback" rows="6" hidden readonly aria-label="Agent prompt"></textarea>
+  </div>
+</aside>
+</main>
+</body></html>

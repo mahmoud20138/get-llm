@@ -10,6 +10,8 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#3d-task-graph">3D graph</a> ·
+  <a href="#command-reference">All options</a> ·
   <a href="#ai-agent-plugins">AI agent plugins</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#worked-example">Worked example</a> ·
@@ -63,6 +65,94 @@ With qualifying data, the agent shows **every eligible model once**, best fit fi
 
 > [!IMPORTANT]
 > **Live coverage · 22 December 2026** — None of the 282 records in the [bundled benchmark snapshot](#benchmark-coverage) passed the date check. The CLI can analyze a task, but a verified ranking needs a [compatible public feed](#additional-public-data). The examples below distinguish measured coverage from simulated scores.
+
+## 3D task graph
+
+Run one of these commands in your terminal. The first opens a fictional example so you can explore the graph without a benchmark feed. The second uses your project and the same qualification checks as the CLI.
+
+~~~sh
+get-llm serve --demo --open
+~~~
+
+~~~sh
+get-llm serve . --name "Storefront" -g "Add order search" -g "Test pagination" --open
+~~~
+
+![Get LLM graph showing the fictional Northwind Shop project, four tasks, model choices and a progress panel](docs/task-graph.png)
+
+**Read from left to right.** The orange node is your project. Each purple task leads to its highest-ranked model in green. A dashed line to a gray node means no verified choice. The panel explains why and lists all alternatives when available. The screenshot uses fictional data.
+
+1. **Explore.** Drag to orbit, scroll to zoom or focus the graph and use the arrow keys. Reset view restores the camera. Select a task or its model. The menu and previous/next controls reach tasks outside the visible group.
+2. **Start.** Choose **Copy start prompt** and paste it into your agent. The prompt includes the project, task, prerequisites, acceptance criteria and best model with its thinking level when available. Choose the model in your agent. Nothing is sent or executed automatically.
+3. **Resume.** Enter a progress note or mark the task **In progress**. Reopen the same address in the same browser profile, select the task and choose **Copy resume prompt**. For completed work, choose **Copy review prompt**. When the source revision changes, check your saved note before continuing.
+
+The server listens only on `http://127.0.0.1:8765/` by default. Press **Reload** to analyze the source again and check the daily cache. Stop with **Ctrl+C**. A port change creates a separate browser storage location. Notes and progress are local to the browser, keyed by project and task title. Avoid secrets. A renamed task can lose its association. Use a distinct `--name` for standalone workspaces. Anyone with access to the same browser profile or local service may see project information.
+
+## Command reference
+
+The examples use the installed `get-llm` executable. From a source checkout, `python get_llm.py` also supports analysis, model listings, cache management and the graph. Use the installed executable for MCP and installer commands.
+
+| Command | Purpose |
+| --- | --- |
+| `get-llm PATH` | Analyze a directory or UTF-8 proposal. Use `.` for the working directory. |
+| `get-llm ask "TASK"` | Rank a standalone description without scanning a folder. |
+| `get-llm serve [PATH]` | Start the graph. Defaults to the current directory when no tasks or demo are supplied. |
+| `get-llm models` | List recent text-model releases separately from rankings. |
+| `get-llm mcp` | Start a local agent tool server over standard input/output. |
+| `get-llm install-skill` | Install a portable skill in `~/.agents/skills/get-llm`. |
+| `get-llm install-plugin` | Register the marketplace and enable Get LLM in Codex. |
+| `get-llm --version` | Print the installed package version. |
+| `get-llm -h` or `--help` | Show help. Also available for `ask`, `serve`, `models`, `mcp` and `install-skill`. |
+
+### Analysis and graph options
+
+| Option | Behavior |
+| --- | --- |
+| `-g TEXT`, `--goal TEXT` | Repeat for separate tasks. With no path, analyze only the supplied text. |
+| `--agent-tasks` | Read up to 200 tasks as a UTF-8 JSON array on stdin, up to 256,000 bytes. Mutually exclusive with goals. |
+| `--inspect` | Print the local project summary as JSON and skip ranking and network access. CLI analysis only. |
+| `--audit PATH` | Write a new private JSON report alongside normal CLI output. Never overwrites an existing file. Unavailable in graph mode. |
+| `--accuracy N` | Minimum reliability lower bound from 0 to 1. Risk-specific floors still apply. |
+| `--budget USD`, `--total USD` | Positive hard cost caps per task and across covered tasks. Published upper bounds required. |
+| `--latency SECONDS`, `--deadline SECONDS` | Maximum p95 per task and bounded total time for serial execution. |
+| `--tools NAME` | Repeat for every required tool capability. |
+| `--allowed MODEL` | Repeat to list allowed model IDs. |
+| `--deployments NAME` | Repeat to list permitted deployments. |
+| `--cache DIR` | Override the public cache directory for analysis, graph or model lookup. |
+| `--offline` | Read cached data only. Without a task or path, show cache status. |
+| `--refresh` | Force a refresh at the next lookup. Without a task or path, refresh and show status. |
+| `--daily` | Run the standalone foreground refresh worker until interrupted. No project input. |
+
+Choose only one of `--offline`, `--refresh` and `--daily`. The graph accepts the first two. Inspection skips network operations even if a refresh was requested.
+
+<details>
+<summary><strong>Agent task JSON example</strong></summary>
+
+~~~json
+[
+  {"title":"Add order search","family":"implementation","risk":"medium","complexity":3},
+  {"title":"Test pagination","family":"testing","depends_on":["T1"]}
+]
+~~~
+
+Use `get-llm . --agent-tasks < tasks.json` in a POSIX shell or `Get-Content tasks.json -Raw | get-llm . --agent-tasks` in PowerShell. Insert `serve` before the path to visualize the tasks. The graph reads stdin once at startup.
+
+Only `title` is required. Optional fields are `family`, `risk`, `complexity` (0–8), `files` (project-relative paths), `depends_on` (earlier task IDs) and `blocked` (a reason). The engine keeps the higher risk and complexity when static analysis disagrees with the agent.
+
+</details>
+
+### Options by command
+
+| Command | Options |
+| --- | --- |
+| `serve` | `--open` launches the browser. `--port N` chooses the port, with 0 for automatic selection. `--name TEXT` overrides the project label. `--demo` shows isolated fictional data without project or benchmark requests. |
+| `models` | `--provider ID` is repeatable. `--days N` accepts 1–365 UTC calendar days, default 30. `--json` prints metadata. Also accepts `--cache`, `--offline` or `--refresh`. Changing the listing window never changes benchmark eligibility. |
+| `mcp` | `--root PATH` gives the agent access to one directory or proposal. `--offline` restricts public lookups to cached data. |
+| `install-skill` | `--dir PATH` chooses the parent directory for the portable skill. Move an older, different installation aside before upgrading. |
+| Standalone installer | `python -I install.py --prefix PATH` changes the install root from `~/.local`. |
+
+**Environment settings.** `GET_LLM_PYTHON` selects the npm launcher's Python interpreter. `GET_LLM_FEEDS` supplies [additional public benchmark feeds](#additional-public-data).
+
 
 ## Recent models
 
@@ -195,14 +285,6 @@ Cost efficiency is 1 minus expected cost divided by the budget. Speed is 1 minus
 
 <details>
 <summary><strong>Constraints, audit reports and analysis limits</strong></summary>
-
-| Option | Effect |
-| --- | --- |
-| `--accuracy 0.9` | Raise the minimum reliability bound to 90% where stricter. |
-| `--budget 0.08` · `--total 1.50` | Limit estimated bounded spending in USD per task or across covered tasks. |
-| `--latency 10` · `--deadline 90` | Limit task p95 seconds or bounded seconds for serial execution. |
-| `--tools` · `--allowed` · `--deployments` | Repeat to specify capabilities, allowed models or permitted deployments. |
-| `--audit report.json` | Save a new report with sources, exclusions, scores and coverage. |
 
 Keep audits private. They may include requirement text, paths and symbol names. Use a new filename outside the analyzed tree. Hard caps require published bounds. Each alternative is checked with the other first choices fixed. Recheck before combining substitutions. The planner cannot enforce provider limits.
 
@@ -375,7 +457,7 @@ codex plugin list --marketplace get-llm-local --json
 <details>
 <summary><strong>Build npm and curl installers</strong></summary>
 
-Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.3.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.4.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
 
 For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
 

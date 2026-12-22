@@ -1,6 +1,6 @@
 {
   "name": "get-llm",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Rank LLMs for project tasks with a local CLI, MCP server and portable agent skill.",
   "license": "UNLICENSED",
   "bin": {
@@ -17,6 +17,9 @@
     "plugins/get_llm/.codex-plugin/plugin.json",
     "plugins/get_llm/skills/rank/SKILL.md",
     "plugins/get_llm/skills/rank/scripts/*.py",
+    "plugins/get_llm/skills/rank/scripts/graph.html",
+    "plugins/get_llm/skills/rank/scripts/graph.css",
+    "plugins/get_llm/skills/rank/scripts/graph.js",
     "examples/shop.md"
   ],
   "scripts": {

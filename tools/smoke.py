@@ -32,6 +32,9 @@ def verify(command, temp):
     for _ in range(2):
         run(command, "install-skill", "--dir", skills)
     skill = skills / "get-llm"
+    for asset in ("graph.py", "graph.html", "graph.css", "graph.js"):
+        assert (skill / "scripts" / asset).stat().st_size > 0
+    assert "--demo" in run(command, "serve", "--help")
     assert "name: get-llm" in (skill / "SKILL.md").read_text(encoding="utf8")
     assert json.loads(run(sys.executable, "-I", skill/"scripts/cli.py", spec, "--inspect"))["tasks"]
     messages = [

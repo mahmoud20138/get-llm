@@ -5,6 +5,8 @@ description: Use Get LLM when asked which AI model or reasoning level to choose.
 
 # Get LLM
 
+For an explicit graph request, use the bundled scripts/cli.py serve with a project path or repeated --goal arguments. Use --open if the user wants the browser opened. Report the loopback URL printed by the running process. The local graph can save notes in the browser and copy a prompt for the agent. Never present --demo as a verified ranking.
+
 For requests to list new releases, use the recent_models MCP tool or run python -I "<absolute skill directory>/scripts/cli.py" models --json. Filter with --provider and --days as requested. Report the catalog timestamp and distinguish listings from verified task rankings. Never use release dates as benchmark dates.
 
 Use this skill in any agent with local file and terminal tools. If the host provides Get LLM over MCP, use inspect_project and rank_models for the configured project instead of shell commands.
