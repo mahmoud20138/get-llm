@@ -4,6 +4,32 @@ const canvas = $('space'), ctx = canvas.getContext('2d');
 const colors = ['#ffb376','#b99aff','#57e4c0','#939db8'];
 let data, selected=0, yaw=0, pitch=0, zoom=1, drag, hits=[], key, changed;
 const current = () => data.tasks[selected];
+function comparison(){
+  const matrix=$('matrix'), verified=data.tasks.some(t=>t.models.length);
+  matrix.replaceChildren();
+  $('comparison').hidden=!data.tasks.some(t=>t.tiers);
+  $('overview').textContent=data.name+' · Tasks and models';
+  $('coverage').textContent=verified?'★ Best fit · Catalog alternatives are marked unverified.':
+    'No verified matches. All options below are unverified. Local hardware fit is unknown.';
+  data.tasks.forEach((task,i)=>{
+    const button=document.createElement('button');
+    button.textContent=task.title+' ↘';
+    button.onclick=()=>{select(i);document.querySelector('main').scrollIntoView()};
+    matrix.append(button);
+    for(const [label,group] of Object.entries(task.tiers||{})){
+      const cell=document.createElement('div'), heading=document.createElement('strong');
+      heading.textContent=label;cell.append(heading);
+      if(!group.verified.length&&!group.alternatives.length)cell.append('No match');
+      for(const item of [...group.verified,...group.alternatives]){
+        const row=document.createElement('div'), info=document.createElement('span');
+        row.textContent=(item.rank===1?'★ ':'')+item.model;
+        info.textContent=' · '+item.effort+(item.verified===false&&verified?' · unverified':'');
+        row.append(info);cell.append(row);
+      }
+      matrix.append(cell);
+    }
+  });
+}
 const storage = {
   get(k) { try {return JSON.parse(localStorage.getItem(k)) || {}} catch {return {}} },
   set(k,v) { try {localStorage.setItem(k,JSON.stringify(v));return true} catch {return false} }
@@ -195,6 +221,7 @@ async function load(){
     const next=await res.json();
     if(!next.tasks.length)throw Error('No tasks found. Supply a goal.');
     data=next;
+    comparison();
     $('mode').textContent=data.demo?'Fictional demo':'Local';
     $('mode').classList.toggle('demo',data.demo);
     $('name').textContent=data.name;
@@ -205,7 +232,7 @@ async function load(){
     const prior=data.tasks.findIndex(t=>t.title===last.title&&t.id===last.id);
     select(prior>=0?prior:Math.max(0,data.tasks.findIndex(t=>t.title===last.title)));
   }catch(e){
-    data=null;canvas.width=canvas.width;document.querySelector('aside').hidden=true;
+    data=null;canvas.width=canvas.width;document.querySelector('aside').hidden=true;$('comparison').hidden=true;
     $('name').textContent='Graph unavailable';$('summary').textContent=e.message;
   }finally{$('reload').disabled=false}
 }

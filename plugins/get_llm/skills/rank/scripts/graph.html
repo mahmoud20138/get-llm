@@ -15,6 +15,10 @@
   <strong>Fit</strong><span class="slash">/</span><span>Task graph</span>
   <div class="end"><small id="mode">Local</small><button id="reload">↻ &nbsp; Reload</button></div>
 </header>
+<section id="comparison" hidden>
+  <h2 id="overview"></h2><p id="coverage"></p>
+  <div id="matrix"></div>
+</section>
 <main>
 <section id="scene" aria-label="Interactive task graph">
   <canvas id="space" tabindex="0" aria-label="3D graph. Drag to orbit, scroll to zoom or use arrow keys. Select tasks from the adjacent menu."></canvas>
@@ -38,7 +42,7 @@
     <h3 id="model"></h3>
     <div id="effort"></div>
   </div>
-  <details id="alternatives"><summary>Model tiers and alternatives</summary><div id="ranked"></div></details>
+  <details id="alternatives" open><summary>Model tiers and alternatives</summary><div id="ranked"></div></details>
   <div id="work">
     <div class="row"><label for="status" class="eyebrow">Progress</label>
     <select id="status"><option>Not started</option><option>In progress</option><option>Done</option></select></div>
