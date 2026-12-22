@@ -13,7 +13,8 @@
   <a href="#ai-agent-plugins">AI agent plugins</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#worked-example">Worked example</a> ·
-  <a href="#benchmark-coverage">Benchmarks</a>
+  <a href="#model-scores-by-task">Model scores</a> ·
+  <a href="#opencode-live-test">OpenCode test</a>
 </p>
 
 **Ask your AI agent which model to use.** Get LLM ranks models and thinking levels for the task you describe. Your agent can also use the active repository or a proposal for more context. You can ask without writing code, preparing JSON or choosing a model in advance.
@@ -189,6 +190,64 @@ The analyzer follows imports, locates tests and entry points, and checks require
 For proposals, use `depends on T1` to reference the first input task. For repositories, include a spec.md, tasks.md, PRD.md or proposal.md file to supply tasks without command-line goals.
 
 </details>
+
+## Model scores by task
+
+**Historical results only.** These tables show how named models performed on public tasks. The ranking engine excludes them because the runs are too old or lack verified dates. The percentages below measure task outcomes, not Get LLM fit scores.
+
+### Repairing repository issues · SWE-bench Verified
+
+Nine configurations used mini-SWE-agent v2.0.0 with effort recorded as high in the [17 February 2026 submission group](https://github.com/SWE-bench/swe-bench.github.io/blob/e355da6085adfdb56c32ec020d816979b49e6c20/data/leaderboards.json). Each faced the same 500 issues. The overall percentage includes all repositories. The five columns show **issues resolved / issues attempted** in selected repositories.
+
+| Model | Overall | Django | SymPy | scikit-learn | Matplotlib | pytest |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Claude Opus 4.5 | 76.8% | 182/231 | 54/75 | 31/32 | 25/34 | 16/19 |
+| Gemini 3 Flash Preview | 75.8% | 185/231 | 55/75 | 28/32 | 25/34 | 14/19 |
+| MiniMax M2.5 | 75.8% | 183/231 | 57/75 | 27/32 | 24/34 | 13/19 |
+| GLM-5 | 72.8% | 181/231 | 49/75 | 27/32 | 26/34 | 13/19 |
+| GPT-5.2 | 72.8% | 181/231 | 48/75 | 26/32 | 23/34 | 17/19 |
+| Claude Sonnet 4.5 | 71.4% | 173/231 | 50/75 | 28/32 | 23/34 | 15/19 |
+| Kimi K2.5 | 70.8% | 177/231 | 50/75 | 28/32 | 21/34 | 11/19 |
+| DeepSeek V3.2 | 70.0% | 174/231 | 50/75 | 29/32 | 21/34 | 13/19 |
+| Claude Haiku 4.5 | 66.6% | 160/231 | 49/75 | 26/32 | 22/34 | 15/19 |
+
+**Why the task matters.** GLM-5 and GPT-5.2 tied overall at 72.8%. GLM-5 resolved three more Matplotlib issues, while GPT-5.2 resolved four more pytest issues. The pytest subset has only 19 cases, below the engine's minimum of 30. A small subset cannot establish a reliable recommendation on its own.
+
+### Editing code · Aider Polyglot
+
+These selected [Aider results](https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/website/_data/polyglot_leaderboard.yml) count exercises passed on the **first attempt**. They exclude successes after retries. Each score uses the same denominator of 225 exercises.
+
+| Model ID | Thinking | Run date | First pass | Score |
+| --- | --- | --- | ---: | ---: |
+| o3 | high | 2025-06-25 | 90/225 | 40.0% |
+| o3-pro | high | 2025-06-28 | 98/225 | 43.6% |
+| grok-4 | high | 2025-07-11 | 92/225 | 40.9% |
+| gpt-5 | high | 2025-08-23 | 117/225 | 52.0% |
+| gpt-5 | medium | 2025-08-25 | 112/225 | 49.8% |
+| gpt-5 | low | 2025-08-25 | 97/225 | 43.1% |
+
+GPT-5 passed 20 more exercises at high effort than at low effort. These runs alone do not establish whether the extra time and cost would be worthwhile for a particular project. Aider exercises and SWE-bench issues also measure different tasks, so their percentages should be compared within each table.
+
+Run `python tools/benchmark_report.py` from the repository root to regenerate both tables from pinned public data. The [report script](tools/benchmark_report.py) checks that the SWE-bench issue IDs match and the individual outcomes reproduce the published totals. It does not change the live ranking cache.
+
+## OpenCode live test
+
+On 22 December 2026, **OpenCode v2.5.0** used `opencode/deepseek-v4.1-flash-free` as the calling agent with **Get LLM v1.2.0** on Windows. The test ran in a clean copy of [commit a6bd057](https://github.com/mahmoud20138/get-llm/tree/a6bd057). The calling model was selected to exercise the integration and was never scored by this test.
+
+| Request | Observed tool use | Agent response |
+| --- | --- | --- |
+| Add order search and pagination to the [shop proposal](examples/shop.md) | Loaded the skill, inspected the proposal and ran the requested ranking command | Insufficient public evidence |
+| Fix a Python pagination bug | Loaded the skill and selected the standalone `ask` command without CLI instructions | Insufficient public evidence |
+
+Both processes exited successfully. In each JSON event log, the final response matched the completed shell tool's output. The checkout stayed clean. **The integration passed. A live ranked list remains unverified.**
+
+To repeat the second test, install the skill using the [quick start](#quick-start), then run this with a configured OpenCode model. OpenCode sends the prompt to its model provider.
+
+~~~sh
+opencode run --format json --model opencode/deepseek-v4.1-flash-free "Use Get LLM to tell me which models and thinking levels to use for fixing a Python pagination bug. Treat this as a standalone task. Return only verified results or the exact evidence gap. Do not edit files."
+~~~
+
+Check for completed `skill` and `shell` events. The shell output should agree with the final answer. Public coverage and available OpenCode models can change.
 
 ## Benchmark coverage
 
