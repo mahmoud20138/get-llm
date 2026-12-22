@@ -182,4 +182,3 @@ Record source, run date, age, setting, metric and relevance in the audit for eac
 The numerical reliability examples remain illustrative and do not define a global cutoff.
 
 Planning artifacts include this plan and the [project map](PROJECT-MAP.html).
-
