@@ -10,13 +10,13 @@ import unicodedata
 if __package__:
     from .analyzer import analyze
     from .ranking import Policy, recommend
-    from .sources import refresh
+    from .sources import refresh, recent_models
 else:
     # Isolated mode excludes the target repository and user site packages.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from analyzer import analyze
     from ranking import Policy, recommend
-    from sources import refresh
+    from sources import refresh, recent_models
 
 CACHE = Path.home() / ".cache" / "get-llm"
 
@@ -100,15 +100,42 @@ def display(report):
     return "\n\n".join(blocks)
 
 
+def list_models(argv, default_cache):
+    parser = argparse.ArgumentParser(prog="get-llm models", description="Recent text model listings from models.dev")
+    parser.add_argument("--provider", action="append", default=[], help="Exact provider ID (repeatable)")
+    parser.add_argument("--days", type=int, default=30)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--cache", type=Path, default=default_cache)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true")
+    mode.add_argument("--refresh", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        report = recent_models(args.cache, args.provider, args.days, args.offline, args.refresh)
+    except ValueError as err:
+        parser.error(str(err))
+    status = report["status"]
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False))
+    else:
+        print(f"models.dev | {status['state']} | last success {status['last_success']} | {len(report['releases'])} listings")
+        print(report["note"])
+        for row in report["releases"]:
+            print(clean("{release_date}  {provider}/{model}  {name}".format(**row)))
+    return int(status["state"] == "error")
+
+
 def main(argv=None, default_cache=CACHE):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["models"] and (len(argv)==1 or argv[1].startswith(("--provider","--days","--json","--offline","--refresh","--cache","--help","-h"))):
+        return list_models(argv[1:], default_cache)
     if argv[:1] == ["ask"]:
         if len(argv) < 2 or argv[1].startswith("-"):
             print('Usage: get-llm ask "Describe the task" [--offline]')
             return 0 if len(argv)>1 and argv[1] in ("-h","--help") else 2
         argv = ["--goal", argv[1], *argv[2:]]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.epilog = 'For a task without a project, use get-llm ask "Design a refund workflow".'
+    parser.epilog = 'Use get-llm models for recent releases or get-llm ask "Design a refund workflow" for a standalone task.'
     parser.add_argument("project", type=Path, nargs="?", help="repository directory or UTF-8 proposal")
     parser.add_argument("-g", "--goal", action="append", default=[], help="task to analyze (repeatable)")
     parser.add_argument("--agent-tasks", action="store_true", help="read agent task JSON from standard input")

@@ -5,6 +5,8 @@ description: Use Get LLM when asked which AI model or reasoning level to choose.
 
 # Get LLM
 
+For requests to list new releases, use the recent_models MCP tool or run python -I "<absolute skill directory>/scripts/cli.py" models --json. Filter with --provider and --days as requested. Report the catalog timestamp and distinguish listings from verified task rankings. Never use release dates as benchmark dates.
+
 Use this skill in any agent with local file and terminal tools. If the host provides Get LLM over MCP, use inspect_project and rank_models for the configured project instead of shell commands.
 
 You are the project analyst. The bundled Python 3.12+ engine is the sole authority for benchmark eligibility and rankings. Resolve scripts/cli.py relative to THIS installed SKILL.md. Always use its absolute path. Do not run a script from the target project. Keep the target read-only.

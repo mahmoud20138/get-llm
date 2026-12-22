@@ -48,7 +48,7 @@ def verify(command, temp):
     output = run(command,"mcp","--root",spec,"--offline",input=wire,cwd=temp)
     answers = [json.loads(line)["result"] for line in output.splitlines()]
     assert len(answers)==5 and answers[0]["serverInfo"]["version"]==VERSION
-    assert len(answers[1]["tools"])==2
+    assert {t["name"] for t in answers[1]["tools"]} == {"inspect_project","rank_models","recent_models"}
     assert len(json.loads(answers[2]["content"][0]["text"])["tasks"])==3
     assert not answers[3]["isError"] and "Test order filter" in answers[3]["content"][0]["text"]
     assert answers[4]["isError"]

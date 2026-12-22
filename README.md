@@ -13,6 +13,7 @@
   <a href="#ai-agent-plugins">AI agent plugins</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#worked-example">Worked example</a> ·
+  <a href="#recent-models">Recent models</a> ·
   <a href="#model-scores-by-task">Model scores</a> ·
   <a href="#opencode-live-test">OpenCode test</a>
 </p>
@@ -63,6 +64,26 @@ With qualifying data, the agent shows **every eligible model once**, best fit fi
 > [!IMPORTANT]
 > **Live coverage · 22 December 2026** — None of the 282 records in the [bundled benchmark snapshot](#benchmark-coverage) passed the date check. The CLI can analyze a task, but a verified ranking needs a [compatible public feed](#additional-public-data). The examples below distinguish measured coverage from simulated scores.
 
+## Recent models
+
+Ask your agent **“Use Get LLM to list models released today”** or run the following commands. The first checks today's UTC listings directly. The second filters the last 30 calendar days by provider.
+
+~~~sh
+get-llm models --days 1 --refresh
+get-llm models --provider anthropic --provider google --provider openai
+~~~
+
+**Checked 22 December 2026.** [models.dev](https://models.dev/api.json) listed 689 text-output entries dated within the last 30 calendar days across 127 provider IDs. Providers can list the same model. The two entries dated today both identify Kimi K3.2 Flash. Dates below are catalog metadata and can differ from announcement dates.
+
+| Catalog date | Selected model | Provider reference |
+| --- | --- | --- |
+| 22 Dec | Kimi K3.2 Flash | [Kimi Code](https://www.kimi.com/code/docs/en/) |
+| 21 Dec | Claude Opus 5.6 and Claude Sonnet 5.6 | [Anthropic](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) |
+| 18 Dec | Gemini Helium | [Google](https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/) |
+| 11 Dec | GPT-6.3 Astra | [OpenAI](https://openai.com/index/introducing-gpt-6-3-astra/) |
+
+Use `--json` for exact IDs and the last successful refresh time. The lookup skips deprecated entries and unknown or future release dates. It never changes which models qualify for a task.
+
 ## AI agent plugins
 
 Choose the interface your agent supports. Python 3.12+ runs the same analysis and ranking engine in each case.
@@ -92,7 +113,7 @@ Add this entry to a client that accepts `mcpServers` configuration. By default t
 
 For Windows clients that cannot launch npm command shims, use `node` as the command and add the absolute path to `get-llm/bin/get-llm.cjs` under `npm root -g` as the first argument. Use forward slashes in Windows JSON paths. Add `--offline` to use cached public data only.
 
-The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools are `inspect_project` and `rank_models`. The first returns structured task analysis. The second accepts tasks and optional budget, latency and accuracy limits. To enable local project inspection, append `"--root", "/absolute/path/to/project"` to the arguments at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
+The [MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) tools include `recent_models` for catalog lookups, `inspect_project` for structured analysis and `rank_models` for rankings with optional budget, latency and accuracy limits. To enable local project inspection, append `"--root", "/absolute/path/to/project"` to the arguments at startup. Tool calls cannot change it. The client receives project summaries, so choose a directory you are comfortable sharing with that agent. No network listener is started.
 
 Agents with [Agent Skills](https://agentskills.io/specification) support need file and terminal access to use the bundled scripts. Reload your agent after installing. A chat-only client without tools cannot run this plugin.
 
@@ -193,6 +214,22 @@ For proposals, use `depends on T1` to reference the first input task. For reposi
 
 ## Model scores by task
 
+### Recent published comparisons
+
+The following percentages come from [Anthropic’s December comparison](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6), checked 22 December 2026. [OpenAI](https://openai.com/index/introducing-gpt-6-3-astra/) also reports 67.3% for Astra on Terminal-Bench 4.1. These are publisher-reported results. The comparison alone does not establish the run date, tested context and independent pass counts needed for live recommendations.
+
+| Model | FrontierCode 2.0 Main | Terminal-Bench 4.1 | AutomationBench 1.5 |
+| --- | ---: | ---: | ---: |
+| Claude Opus 5.6 | 57.6% | 73.0% | 63.0% |
+| Claude Sonnet 5.6 | 52.1% | 67.9% | 50.0% |
+| GPT-6.3 Astra | 44.1% | 67.3% | 45.0% |
+| Gemini 4 Neon | 46.2% | 65.2% | 71.0% |
+| Gemini Helium | 37.0% | 60.0% | 52.0% |
+
+Effort varies by configuration. For FrontierCode, Anthropic labels both Claude models as xhigh and Gemini 4 Neon as high. The table does not assign unreported settings or combine task scores.
+
+### Historical benchmarks
+
 **Historical results only.** These tables show how named models performed on public tasks. The ranking engine excludes them because the runs are too old or lack verified dates. The percentages below measure task outcomes, not Get LLM fit scores.
 
 ### Repairing repository issues · SWE-bench Verified
@@ -251,11 +288,11 @@ Check for completed `skill` and `shell` events. The shell output should agree wi
 
 ## Benchmark coverage
 
-**Snapshot · 2026-12-22 at 01:00 UTC** · 282 benchmark records checked · **0 passed the date check**. The inventory and benchmark counts measure different things. One model may appear across several providers, settings or test suites.
+**Snapshot · 2026-12-22 at 04:40 UTC** · 282 benchmark records checked · **0 passed the date check**. The inventory and benchmark counts measure different things. One model may appear across several providers, settings or test suites.
 
 | Source | Imported | What the engine could verify |
 | --- | ---: | --- |
-| [models.dev](https://models.dev/api.json) | 10,716 provider/model IDs | Inventory only. Listing a model supplies no performance evidence. |
+| [models.dev](https://models.dev/api.json) | 10,736 provider/model IDs | Inventory only. Listing a model supplies no performance evidence. |
 | [Aider Polyglot](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/polyglot_leaderboard.yml) | 69 runs | First-attempt editing outcomes. The latest run was 2025-10-03, outside the 30-day window. |
 | [SWE-bench](https://github.com/SWE-bench/swe-bench.github.io/blob/master/data/leaderboards.json) | 213 entries | Issue resolution results. Submission dates alone cannot establish when the benchmark ran. |
 
@@ -338,7 +375,7 @@ codex plugin list --marketplace get-llm-local --json
 <details>
 <summary><strong>Build npm and curl installers</strong></summary>
 
-Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.2.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
+Run `npm run build` from a clone with Node.js 18+ and Python 3.12+. This creates the npm archive, a standalone Python installer and SHA-256 checksums under `dist/`. Install the archive with `npm install -g ./dist/get-llm-1.3.0.tgz`. Set `GET_LLM_PYTHON` to override interpreter detection.
 
 For curl distribution, host the generated files together over HTTPS. The standalone installer needs only Python 3.12+ on the target machine. Replace the example URL with your release location and compare the downloaded file with a trusted copy of `SHA256SUMS` before running it.
 

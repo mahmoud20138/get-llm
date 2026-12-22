@@ -1,6 +1,6 @@
 """Read public benchmark and catalog snapshots, without calling any models."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from hashlib import sha256
 from http.client import HTTPException
 from ipaddress import ip_address
@@ -96,7 +96,7 @@ def _invalid_number(value):
     raise ValueError("Non-finite number")
 
 
-def _parse(url, text):
+def _parse(url, text, releases=None):
     if url == AIDER:
         records = list(_aider(text))
     else:
@@ -106,6 +106,17 @@ def _parse(url, text):
                      for model in info["models"]}
             if not names:
                 raise ValueError("Empty catalog")
+            if releases is not None:
+                for provider, info in data.items():
+                    for model, item in info["models"].items():
+                        if item.get("status") == "deprecated" or "text" not in item.get("modalities", {}).get("output", []):
+                            continue
+                        try:
+                            released = date.fromisoformat(item["release_date"])
+                        except (KeyError, ValueError, TypeError):
+                            continue
+                        releases.append(dict(provider=provider, model=model,
+                                             name=item.get("name") or model, release_date=released.isoformat()))
             return sorted(names), []
         if url == SWE:
             records = list(_swe(data))
@@ -136,13 +147,16 @@ def _snapshot(cache, url, offline, force, now):
                 status["last_success"] = saved["at"]
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         pass
-    fresh = (status["last_success"] or "")[:10] == now[:10]
+    fresh = (status["last_success"] or "")[:10] == now[:10] and (url != MODELS or "releases" in snapshot)
     if offline or (fresh and not force):
         status["state"] = "cached" if status["last_success"] else "missing"
     else:
         try:
-            models, rows = _parse(url, _download(url))
+            releases = []
+            models, rows = _parse(url, _download(url), releases)
             current = dict(version=1, url=url, at=now, models=models, records=rows)
+            if url == MODELS:
+                current["releases"] = releases
             payload = json.dumps(current, allow_nan=False)
             snapshot = current
             status.update(last_success=now, state="updated")
@@ -155,6 +169,24 @@ def _snapshot(cache, url, offline, force, now):
             status.update(state="error", error=type(exc).__name__)
     status.update(records=len(snapshot["records"]), models=len(snapshot["models"]))
     return status, snapshot
+
+
+def recent_models(cache, providers=(), days=30, offline=False, force=False):
+    """Catalog dates identify releases only. Never turn them into benchmark evidence."""
+    if type(days) is not int or not 1 <= days <= 365:
+        raise ValueError("Expected 1 to 365 days")
+    if not isinstance(providers, (list, tuple)) or not all(isinstance(p, str) for p in providers):
+        raise ValueError("Expected a list of provider IDs")
+    now = datetime.now(timezone.utc)
+    status, snapshot = _snapshot(Path(cache), MODELS, offline, force, now.isoformat())
+    if "releases" not in snapshot:
+        raise ValueError("Release data unavailable. Retry online with --refresh.")
+    rows = [r for r in snapshot["releases"]
+            if (not providers or r["provider"] in providers)
+            and 0 <= (now.date() - date.fromisoformat(r["release_date"])).days < days]
+    rows.sort(key=lambda r: (-date.fromisoformat(r["release_date"]).toordinal(), r["provider"], r["model"]))
+    return {"status": status, "as_of": now.date().isoformat(), "days": days,
+            "releases": rows, "note": "Catalog dates only. Benchmark eligibility is checked separately."}
 
 
 def refresh(cache: Path, offline=False, force=False):

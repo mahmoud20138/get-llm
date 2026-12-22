@@ -28,6 +28,31 @@ DATA = {sources.AIDER: AIDER_SAMPLE, sources.SWE: json.dumps(SWE_SAMPLE),
 
 
 class SourceTests(unittest.TestCase):
+    def test_recent_catalog_is_separate_from_performance(self):
+        from datetime import datetime, timezone, timedelta
+        today = datetime.now(timezone.utc).date()
+        def item(age, **extra):
+            return dict(release_date=(today-timedelta(days=age)).isoformat(),
+                        modalities={"output":["text"]}, **extra)
+        models = {"today":item(0), "recent":item(29), "expired":item(30),
+                  "future":item(-1), "retired":item(1,status="deprecated"),
+                  "image":dict(item(2), modalities={"output":["image"]})}
+        data = json.dumps({"vendor":{"models":models},"other":{"models":{"today":item(0)}}})
+        with TemporaryDirectory() as folder, patch.object(sources, "_download", return_value=data) as fetch:
+            report = sources.recent_models(folder, ["vendor"])
+            self.assertEqual([r["model"] for r in report["releases"]], ["today","recent"])
+            self.assertEqual(report["status"]["records"], 0)
+            self.assertEqual(len(sources.recent_models(folder, days=1, offline=True)["releases"]), 2)
+            fetch.assert_called_once()
+            fetch.side_effect = TimeoutError()
+            fallback = sources.recent_models(folder, ["vendor"], force=True)
+            self.assertEqual(fallback["status"]["state"], "error")
+            self.assertEqual(fallback["releases"], report["releases"])
+
+    def test_no_fake_empty_release_list_when_offline(self):
+        with TemporaryDirectory() as folder, self.assertRaises(ValueError):
+            sources.recent_models(folder, offline=True)
+
     def test_aider_first_attempt(self):
         names, rows = sources._parse(sources.AIDER, AIDER_SAMPLE)
         self.assertEqual(names, ["Model X"])
