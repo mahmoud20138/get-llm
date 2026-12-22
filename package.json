@@ -1,0 +1,25 @@
+{
+  "name": "get-llm",
+  "version": "1.0.0",
+  "description": "Rank LLMs and reasoning levels per project task with a local CLI and Codex skill.",
+  "license": "UNLICENSED",
+  "bin": {
+    "get-llm": "bin/get-llm.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/get-llm.cjs",
+    "bin/entry.py",
+    ".agents/plugins/marketplace.json",
+    "plugins/get_llm/.codex-plugin/plugin.json",
+    "plugins/get_llm/skills/rank/SKILL.md",
+    "plugins/get_llm/skills/rank/scripts/*.py",
+    "examples/shop.md"
+  ],
+  "scripts": {
+    "test": "node bin/get-llm.cjs --version && node bin/test.cjs",
+    "build": "node bin/build.cjs"
+  }
+}

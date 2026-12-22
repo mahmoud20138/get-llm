@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 .env
 .agents/memory/
+node_modules/
+dist/
+get-llm-install.py

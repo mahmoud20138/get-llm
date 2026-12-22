@@ -1,5 +1,50 @@
 # get_llm
 
+## Install
+
+Both methods require Python 3.12 or newer. Choose one. No model keys, paid calls or background services are installed. The package has no npm dependencies. The project has not been published to npm or a public download host.
+
+### npm (Node.js 18+)
+
+From the repository root, install the packaged release. To build the archive from a fresh clone, run `npm run build` first.
+
+~~~sh
+npm install -g ./dist/get-llm-1.0.0.tgz
+get-llm --version
+get-llm --help
+~~~
+
+For local development, `npm install -g .` links to this checkout. For a project-only installation, use `npm install /absolute/path/to/get-llm-1.0.0.tgz` and invoke the project binary with `npx --no-install get-llm --help`. The launcher discovers Python automatically. Override with GET_LLM_PYTHON if needed. Remove a global installation with `npm uninstall -g get-llm`.
+
+### curl (no Node.js required)
+
+The standalone installer contains the engine and plugin. From this checkout on Windows PowerShell, copy the release with curl, verify its digest and install it under your user profile.
+
+~~~powershell
+$url = ([uri](Resolve-Path ./dist/install.py).Path).AbsoluteUri
+$out = Join-Path $env:TEMP 'get-llm-install.py'
+curl.exe -fsSL $url -o $out
+if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+$expected = ((Select-String '  install.py$' ./dist/SHA256SUMS).Line -split ' ')[0]
+if ((Get-FileHash $out).Hash -ne $expected) { throw 'Invalid installer' }
+python -I $out
+& "$HOME/.local/bin/get-llm.cmd" --version
+~~~
+
+On macOS or Linux with Python 3.12+, run these commands from the repository root.
+
+~~~sh
+curl -fsSL "file://$(pwd)/dist/install.py" -o ./get-llm-install.py &&
+python3 -I ./get-llm-install.py &&
+"$HOME/.local/bin/get-llm" --version
+~~~
+
+For HTTP distribution, host the files in dist together over HTTPS, replace the file URL with the hosted install.py URL and verify the SHA-256 digest against a trusted release copy. Use --prefix to choose a different installation directory. Add its bin folder to PATH. Standalone files live under PREFIX/lib/get-llm/VERSION with a launcher in PREFIX/bin.
+
+### Enable the Codex skill
+
+After either installation, run `get-llm install-plugin` once with Codex CLI available. Skip this if Get LLM is already enabled. Keep the installation in place while it serves as the plugin marketplace. For maintainers, `npm test` runs the engine tests and `python tools/smoke.py` verifies both installers after a build.
+
 ## Codex plugin
 
 Open a project in a new Codex chat, select **Get LLM** from the plugin picker and ask “Analyze this repository and rank models for implementing order search and its tests.” For a proposed project, attach a Markdown specification or describe the goal.
